@@ -1,0 +1,120 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { createAdminSession } from './utils/admin-session.js';
+import { resetDb } from './utils/reset-db.js';
+import { createTestApp } from './utils/test-app.js';
+
+describe('Configuración de la tienda', () => {
+  let app: NestExpressApplication;
+  let cookie: string;
+
+  const put = (body: object) =>
+    request(app.getHttpServer()).put('/api/admin/settings').set('Cookie', cookie).send(body);
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDb(app);
+    ({ cookie } = await createAdminSession(app));
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET y PUT de admin exigen sesión', async () => {
+    await request(app.getHttpServer()).get('/api/admin/settings').expect(401);
+    await request(app.getHttpServer())
+      .put('/api/admin/settings')
+      .send({ storeName: 'X' })
+      .expect(401);
+  });
+
+  it('el admin ve la configuración completa (incluidos los límites internos)', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/admin/settings')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(res.body).toMatchObject({ maxItemsPerOrder: 30, timezone: 'UTC', locale: 'es-CO' });
+  });
+
+  it('un cambio válido se guarda y se refleja al instante en la vista pública', async () => {
+    await put({ storeName: 'Óptica Sol', colorPrimary: '#0F766E', radius: 'lg' }).expect(200);
+    const res = await request(app.getHttpServer()).get('/api/public/settings').expect(200);
+    expect(res.body).toMatchObject({ storeName: 'Óptica Sol', colorPrimary: '#0F766E', radius: 'lg' });
+  });
+
+  it('PUT parcial: no toca los campos que no vienen', async () => {
+    await put({ storeName: 'Primero' }).expect(200);
+    await put({ description: 'Solo la descripción' }).expect(200);
+    const res = await request(app.getHttpServer()).get('/api/public/settings').expect(200);
+    expect(res.body).toMatchObject({ storeName: 'Primero', description: 'Solo la descripción' });
+  });
+
+  it.each([
+    ['color no hexadecimal', { colorPrimary: 'red' }],
+    ['color con inyección CSS', { colorPrimary: '#000000;background:url(x)' }],
+    ['fuente fuera de la lista', { fontFamily: 'Comic Sans' }],
+    ['radio fuera de la lista', { radius: 'gigante' }],
+    ['WhatsApp sin formato internacional', { whatsappNumber: '3001234567' }],
+    ['decimales de moneda no soportados', { currencyDecimals: 3 }],
+    ['zona horaria inexistente', { timezone: 'Marte/Olympus' }],
+    ['locale inválido', { locale: 'no es un locale' }],
+    ['límite de ítems fuera de rango', { maxItemsPerOrder: 0 }],
+    ['límite de cantidad como string', { maxQtyPerItem: '50' }],
+    ['logo alojado fuera de nuestro storage', { logoUrl: 'https://evil.example/logo.png' }],
+    ['logo de otra carpeta del storage', { logoUrl: 'https://img.ejemplo.com/products/abc.webp' }],
+    ['logo con path traversal', { logoUrl: 'https://img.ejemplo.com/logo/../x.webp' }],
+    ['Instagram que no es de Instagram', { instagramUrl: 'https://evil.example/x' }],
+    ['nombre vacío', { storeName: '' }],
+    ['null en un campo obligatorio', { storeName: null }],
+    ['campo inexistente (mass-assignment)', { id: 2 }],
+    ['plantilla demasiado larga', { whatsappMessageTemplate: 'x'.repeat(1001) }],
+  ])('rechaza %s → 400', async (_label, body) => {
+    await put(body).expect(400);
+  });
+
+  it('los campos opcionales se pueden vaciar con null', async () => {
+    await put({ address: 'Calle 1', logoUrl: 'https://img.ejemplo.com/logo/abc.webp' }).expect(200);
+    await put({ address: null, logoUrl: null }).expect(200);
+    const res = await request(app.getHttpServer()).get('/api/public/settings').expect(200);
+    expect(res.body).toMatchObject({ address: null, logoUrl: null });
+  });
+
+  it('acepta valores válidos de todos los tipos', async () => {
+    await put({
+      whatsappNumber: '+573001234567',
+      currencyCode: 'COP',
+      currencySymbol: '$',
+      currencyDecimals: 0,
+      locale: 'es-CO',
+      timezone: 'America/Bogota',
+      requireCustomerData: false,
+      maxItemsPerOrder: 20,
+      maxQtyPerItem: 10,
+      lowStockThreshold: 5,
+      fontFamily: 'poppins',
+      instagramUrl: 'https://www.instagram.com/optica.sol',
+      logoUrl: 'https://img.ejemplo.com/logo/abc.webp',
+    }).expect(200);
+  });
+});
+
+describe('GET /api/health', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('es pública y responde ok cuando la BD responde, sin detalles internos', async () => {
+    const res = await request(app.getHttpServer()).get('/api/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok' });
+  });
+});

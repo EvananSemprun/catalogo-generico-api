@@ -1,0 +1,114 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  IsLocale,
+  IsOptionalNotNull,
+  IsStorageUrl,
+  IsTimeZone,
+} from '../../common/validation/validators.js';
+import {
+  E164_PHONE,
+  FONT_FAMILIES,
+  HEX_COLOR,
+  INSTAGRAM_URL,
+  RADII,
+} from '../settings.constants.js';
+
+const COLOR_MESSAGE = 'El color debe tener formato hexadecimal, ej: #1F2937';
+
+/**
+ * PUT parcial: todo es opcional. Los campos NOT NULL usan @IsOptionalNotNull (no aceptan null);
+ * los que se pueden vaciar (logo, dirección...) usan @IsOptional (null los borra).
+ */
+export class UpdateSettingsDto {
+  // --- Identidad ---
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsString() @Length(1, 80)
+  storeName?: string;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsString() @MaxLength(300)
+  description?: string;
+
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsStorageUrl('logo')
+  logoUrl?: string | null;
+
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsStorageUrl('favicon')
+  faviconUrl?: string | null;
+
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsStorageUrl('og')
+  ogImageUrl?: string | null;
+
+  // --- Tema ---
+  @ApiPropertyOptional() @IsOptionalNotNull() @Matches(HEX_COLOR, { message: COLOR_MESSAGE })
+  colorPrimary?: string;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @Matches(HEX_COLOR, { message: COLOR_MESSAGE })
+  colorAccent?: string;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @Matches(HEX_COLOR, { message: COLOR_MESSAGE })
+  colorBackground?: string;
+
+  @ApiPropertyOptional({ enum: FONT_FAMILIES }) @IsOptionalNotNull() @IsIn(FONT_FAMILIES)
+  fontFamily?: string;
+
+  @ApiPropertyOptional({ enum: RADII }) @IsOptionalNotNull() @IsIn(RADII)
+  radius?: string;
+
+  // --- Contacto ---
+  @ApiPropertyOptional({ example: '+573001234567' })
+  @IsOptionalNotNull()
+  @Matches(E164_PHONE, { message: 'El WhatsApp debe ir en formato internacional, ej: +573001234567' })
+  whatsappNumber?: string;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsString() @Length(1, 1000)
+  whatsappMessageTemplate?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Matches(INSTAGRAM_URL, { message: 'Debe ser un enlace de perfil de Instagram' })
+  instagramUrl?: string | null;
+
+  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @MaxLength(200)
+  address?: string | null;
+
+  // --- Moneda y región ---
+  @ApiPropertyOptional({ example: 'COP' })
+  @IsOptionalNotNull()
+  @Matches(/^[A-Z]{3}$/, { message: 'El código de moneda son 3 letras mayúsculas, ej: COP' })
+  currencyCode?: string;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsString() @Length(1, 4)
+  currencySymbol?: string;
+
+  @ApiPropertyOptional({ enum: [0, 2] }) @IsOptionalNotNull() @IsIn([0, 2])
+  currencyDecimals?: number;
+
+  @ApiPropertyOptional({ example: 'es-CO' }) @IsOptionalNotNull() @IsLocale()
+  locale?: string;
+
+  @ApiPropertyOptional({ example: 'America/Bogota' }) @IsOptionalNotNull() @IsTimeZone()
+  timezone?: string;
+
+  // --- Pedidos ---
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsBoolean()
+  requireCustomerData?: boolean;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsInt() @Min(1) @Max(100)
+  maxItemsPerOrder?: number;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsInt() @Min(1) @Max(1000)
+  maxQtyPerItem?: number;
+
+  @ApiPropertyOptional() @IsOptionalNotNull() @IsInt() @Min(0) @Max(1000)
+  lowStockThreshold?: number;
+}

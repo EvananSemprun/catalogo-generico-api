@@ -1,0 +1,11 @@
+# Suite de seguridad (anti-exploit). Un path de spec por línea.
+# Corre en pre-push. Cada spec ejecuta un ataque real contra la app y el pipe de producción.
+test/security/auth.e2e-spec.ts
+test/security/public-routes.e2e-spec.ts
+test/security/public-settings.e2e-spec.ts
+test/security/image-upload.e2e-spec.ts
+test/security/public-catalog.e2e-spec.ts
+test/security/order-create.e2e-spec.ts
+test/security/order-stock.e2e-spec.ts
+test/security/admin-users.e2e-spec.ts
+test/security/og-render.e2e-spec.ts

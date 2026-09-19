@@ -1,0 +1,99 @@
+# nginx para UNA tienda. Copiar a /etc/nginx/sites-available/<cliente>.conf, reemplazar
+# TIENDA.COM y RUTA_WEB_DIST, enlazar en sites-enabled y `sudo nginx -t && sudo systemctl reload nginx`.
+#
+# Detrás de Cloudflare (proxy naranja) con SSL "Full (strict)" y certificado de ORIGEN de Cloudflare.
+
+# --- IP real del visitante (la que usan el rate limit y los logs de la API) ---------------------
+# Solo se confía en el header CF-Connecting-IP si la conexión viene de Cloudflare.
+# Rangos oficiales: https://www.cloudflare.com/ips/  (revisarlos cada tanto; cambian muy poco).
+# Regenerar:  curl -s https://www.cloudflare.com/ips-v4 https://www.cloudflare.com/ips-v6 | sed 's/.*/set_real_ip_from &;/'
+set_real_ip_from 173.245.48.0/20;
+set_real_ip_from 103.21.244.0/22;
+set_real_ip_from 103.22.200.0/22;
+set_real_ip_from 103.31.4.0/22;
+set_real_ip_from 141.101.64.0/18;
+set_real_ip_from 108.162.192.0/18;
+set_real_ip_from 190.93.240.0/20;
+set_real_ip_from 188.114.96.0/20;
+set_real_ip_from 197.234.240.0/22;
+set_real_ip_from 198.41.128.0/17;
+set_real_ip_from 162.158.0.0/15;
+set_real_ip_from 104.16.0.0/13;
+set_real_ip_from 104.24.0.0/14;
+set_real_ip_from 172.64.0.0/13;
+set_real_ip_from 131.0.72.0/22;
+set_real_ip_from 2400:cb00::/32;
+set_real_ip_from 2606:4700::/32;
+set_real_ip_from 2803:f800::/32;
+set_real_ip_from 2405:b500::/32;
+set_real_ip_from 2405:8100::/32;
+set_real_ip_from 2a06:98c0::/29;
+set_real_ip_from 2c0f:f248::/32;
+real_ip_header CF-Connecting-IP;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name TIENDA.COM www.TIENDA.COM;
+    return 301 https://TIENDA.COM$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name TIENDA.COM;
+
+    # Certificado de ORIGEN de Cloudflare (SSL/TLS → Origin Server → Create certificate).
+    ssl_certificate     /etc/ssl/cloudflare/TIENDA.COM.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/TIENDA.COM.key;
+
+    root RUTA_WEB_DIST;                # p. ej. /srv/tienda/catalogo-generico-web/dist
+    client_max_body_size 10m;          # imágenes de hasta 8 MB + margen del multipart
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    # --- API -----------------------------------------------------------------------------------
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
+        proxy_read_timeout 30s;
+    }
+
+    # --- Estáticos del build (nombres con hash: cache de un año) ---------------------------------
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Archivos sueltos de /public (robots.txt, favicon...): nunca pasan por la API.
+    location ~* \.(ico|svg|png|txt|webmanifest|xml)$ {
+        try_files $uri =404;
+        expires 1h;
+    }
+
+    # --- Páginas de la web ------------------------------------------------------------------------
+    # Toda otra ruta pide a la API el index.html con la vista previa del link (Open Graph).
+    # Si la API está caída o falla (500/502/503/504) o la ruta es rara (400), se sirve el
+    # index.html estático: el catálogo abre igual (sin vista previa). Nunca un JSON de error.
+    location / {
+        proxy_pass http://127.0.0.1:3000/api/og/render?path=$uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
+        proxy_intercept_errors on;
+        error_page 400 500 502 503 504 = @spa;
+    }
+
+    location @spa {
+        try_files /index.html =404;
+        add_header Cache-Control "no-cache" always;
+    }
+}

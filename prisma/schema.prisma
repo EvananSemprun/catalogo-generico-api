@@ -1,0 +1,205 @@
+// Modelo de datos del Catálogo Genérico. Spec §4.
+// Dinero: Decimal(12,2). IDs: cuid.
+
+generator client {
+  provider            = "prisma-client"
+  // Código TS generado dentro de src/ para que lo compile `nest build`. No se versiona.
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum StockMovementReason {
+  INITIAL
+  ORDER_CONFIRMED
+  ORDER_REVERTED
+  MANUAL_ADJUST
+}
+
+model AdminUser {
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  name           String
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  stockMovements StockMovement[]
+}
+
+/// Fila única (id = 1). Todo lo que varía por cliente y no es secreto vive acá.
+model StoreSettings {
+  id                      Int      @id @default(1)
+  storeName               String   @default("Mi Catálogo")
+  description             String   @default("")
+  logoUrl                 String?
+  faviconUrl              String?
+  ogImageUrl              String?
+  colorPrimary            String   @default("#111827")
+  colorAccent             String   @default("#2563eb")
+  colorBackground         String   @default("#ffffff")
+  fontFamily              String   @default("inter")
+  radius                  String   @default("md")
+  whatsappNumber          String   @default("")
+  whatsappMessageTemplate String   @default("Hola! Quiero confirmar mi pedido {codigo}:\n{items}\nTotal: {total}")
+  instagramUrl            String?
+  address                 String?
+  currencyCode            String   @default("USD")
+  currencySymbol          String   @default("$")
+  currencyDecimals        Int      @default(2)
+  /// Locale BCP 47 para formatear números/dinero (separadores). Ej: es-CO, es-VE, es-MX
+  locale                  String   @default("es-CO")
+  /// Zona IANA: las estadísticas agrupan por día en esta zona.
+  timezone                String   @default("UTC")
+  requireCustomerData     Boolean  @default(true)
+  maxItemsPerOrder        Int      @default(30)
+  maxQtyPerItem           Int      @default(50)
+  lowStockThreshold       Int      @default(3)
+  updatedAt               DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id          String           @id @default(cuid())
+  name        String
+  slug        String           @unique
+  description String           @default("")
+  basePrice   Decimal          @db.Decimal(12, 2)
+  categoryId  String
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  active      Boolean          @default(false)
+  featured    Boolean          @default(false)
+  sortOrder   Int              @default(0)
+  /// 0 a 2 ejes. Ej: ["Color", "Peso"]
+  optionNames String[]
+  /// Ficha técnica libre: [{ "label": "Material", "value": "PLA" }] (máx. 20)
+  attributes  Json             @default("[]")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  images      ProductImage[]
+  variants    ProductVariant[]
+
+  @@index([categoryId, active])
+}
+
+model ProductImage {
+  id              String   @id @default(cuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url             String
+  thumbUrl        String
+  storageKey      String
+  thumbStorageKey String
+  alt             String?
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([productId, sortOrder])
+}
+
+model ProductVariant {
+  id            String          @id @default(cuid())
+  productId     String
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Misma longitud que product.optionNames. Producto simple: []
+  optionValues  String[]
+  /// Derivado de optionValues (ver buildOptionKey). Garantiza unicidad de la combinación.
+  optionKey     String
+  sku           String?
+  priceOverride Decimal?        @db.Decimal(12, 2)
+  stock         Int             @default(0)
+  active        Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  orderItems    OrderItem[]
+  movements     StockMovement[]
+
+  @@unique([productId, optionKey])
+}
+
+model Banner {
+  id         String   @id @default(cuid())
+  imageUrl   String
+  storageKey String
+  linkUrl    String?
+  title      String?
+  sortOrder  Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Order {
+  id            String          @id @default(cuid())
+  code          String          @unique
+  status        OrderStatus     @default(PENDING)
+  customerName  String?
+  customerPhone String?
+  total         Decimal         @db.Decimal(12, 2)
+  clientIp      String
+  confirmedAt   DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  items         OrderItem[]
+  movements     StockMovement[]
+
+  @@index([status, createdAt])
+  @@index([confirmedAt])
+}
+
+model OrderItem {
+  id           String          @id @default(cuid())
+  orderId      String
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId    String?
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  /// Snapshots: las estadísticas históricas no cambian al editar/archivar productos.
+  productId    String
+  productName  String
+  categoryName String
+  variantLabel String
+  unitPrice    Decimal         @db.Decimal(12, 2)
+  quantity     Int
+  lineTotal    Decimal         @db.Decimal(12, 2)
+
+  @@index([orderId])
+}
+
+model StockMovement {
+  id          String              @id @default(cuid())
+  variantId   String
+  variant     ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  delta       Int
+  reason      StockMovementReason
+  orderId     String?
+  order       Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  adminUserId String?
+  adminUser   AdminUser?          @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  note        String?
+  createdAt   DateTime            @default(now())
+
+  @@index([variantId, createdAt])
+}

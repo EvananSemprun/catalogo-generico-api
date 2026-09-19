@@ -1,0 +1,116 @@
+import type { Preset, PresetProduct } from './types.js';
+
+const frame = (material: string, shape: string, uv: string, bridge: string) => [
+  { label: 'Material del marco', value: material },
+  { label: 'Forma', value: shape },
+  { label: 'Protección UV', value: uv },
+  { label: 'Ancho del puente', value: bridge },
+];
+
+const byColor = (colors: string[], stock: (color: string) => number, price?: (color: string) => string | undefined) =>
+  colors.map((color) => ({ values: [color], stock: stock(color), price: price?.(color) }));
+
+const products: PresetProduct[] = [
+  {
+    name: 'Aviador Clásico',
+    category: 'De sol',
+    basePrice: '189000',
+    featured: true,
+    description: 'El aviador de siempre, con lentes polarizados que cortan el reflejo del agua y el asfalto.',
+    optionNames: ['Color'],
+    attributes: frame('Metal', 'Aviador', 'UV400', '14 mm'),
+    variants: byColor(['Dorado', 'Plateado', 'Negro'], (c) => (c === 'Negro' ? 0 : 6), (c) => (c === 'Dorado' ? '209000' : undefined)),
+    swatch: '#a16207',
+  },
+  {
+    name: 'Wayfarer Carey',
+    category: 'De sol',
+    basePrice: '159000',
+    featured: true,
+    description: 'Acetato con efecto carey y lentes degradé. Van con todo.',
+    optionNames: ['Color'],
+    attributes: frame('Acetato', 'Wayfarer', 'UV400', '18 mm'),
+    variants: byColor(['Carey', 'Negro mate'], () => 8),
+    swatch: '#78350f',
+  },
+  {
+    name: 'Redondo Vintage',
+    category: 'De sol',
+    basePrice: '139000',
+    description: 'Marco fino y redondo, inspiración años 70.',
+    optionNames: ['Color'],
+    attributes: frame('Metal', 'Redondo', 'UV400', '20 mm'),
+    variants: byColor(['Dorado', 'Plateado'], (c) => (c === 'Plateado' ? 2 : 5)),
+    swatch: '#854d0e',
+  },
+  {
+    name: 'Marco Oftálmico Liviano',
+    category: 'Oftálmicos',
+    basePrice: '229000',
+    description: 'Titanio ultraliviano para uso todo el día. Se entrega sin lentes graduados.',
+    optionNames: ['Color'],
+    attributes: frame('Titanio', 'Rectangular', 'No aplica', '17 mm'),
+    variants: byColor(['Gris', 'Azul noche', 'Negro'], () => 4),
+    swatch: '#334155',
+  },
+  {
+    name: 'Marco Oftálmico Acetato',
+    category: 'Oftálmicos',
+    basePrice: '179000',
+    description: 'Acetato italiano, cómodo y resistente. Se entrega sin lentes graduados.',
+    optionNames: ['Color'],
+    attributes: frame('Acetato', 'Cuadrado', 'No aplica', '18 mm'),
+    variants: byColor(['Carey', 'Transparente', 'Negro'], (c) => (c === 'Transparente' ? 1 : 7)),
+    swatch: '#9a3412',
+  },
+  {
+    name: 'Deportivo Envolvente',
+    category: 'Deportivos',
+    basePrice: '199000',
+    description: 'Envolvente y liviano, con agarre de goma. Para ciclismo y running.',
+    optionNames: ['Color'],
+    attributes: frame('Policarbonato', 'Envolvente', 'UV400', 'Ajustable'),
+    variants: byColor(['Negro/Rojo', 'Blanco/Azul'], () => 5),
+    swatch: '#b91c1c',
+  },
+  {
+    name: 'Estuche rígido',
+    category: 'Accesorios',
+    basePrice: '35000',
+    description: 'Protección de verdad para llevar en la mochila.',
+    optionNames: [],
+    attributes: [{ label: 'Material', value: 'Cuero sintético' }],
+    variants: [{ values: [], stock: 30 }],
+    swatch: '#44403c',
+  },
+  {
+    name: 'Kit de limpieza',
+    category: 'Accesorios',
+    basePrice: '19000',
+    description: 'Spray antiempañante y paño de microfibra.',
+    optionNames: [],
+    attributes: [{ label: 'Contenido', value: 'Spray 30 ml + paño' }],
+    variants: [{ values: [], stock: 40 }],
+    swatch: '#0e7490',
+  },
+];
+
+export const lentes: Preset = {
+  settings: {
+    storeName: 'Óptica Solar',
+    description: 'Lentes de sol, marcos oftálmicos y deportivos. Escribinos y te asesoramos por WhatsApp.',
+    colorPrimary: '#1c1917',
+    colorAccent: '#ca8a04',
+    colorBackground: '#fbfaf8',
+    fontFamily: 'playfair',
+    radius: 'sm',
+    currencyCode: 'COP',
+    currencySymbol: '$',
+    currencyDecimals: 0,
+    locale: 'es-CO',
+    timezone: 'America/Bogota',
+    whatsappNumber: '+573001234567',
+  },
+  categories: ['De sol', 'Oftálmicos', 'Deportivos', 'Accesorios'],
+  products,
+};

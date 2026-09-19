@@ -1,0 +1,10 @@
+#!/bin/sh
+# Guard rápido: bloquea archivos .env en el commit. Exime *.example / *.sample / *.template.
+# Filtra ACM: un `git rm --cached .env` (estado D) no queda bloqueado.
+blocked=$(git diff --cached --name-only --diff-filter=ACM | grep -E '(^|/)\.env($|\.)' | grep -Ev '\.(example|sample|template)$')
+if [ -n "$blocked" ]; then
+  echo "BLOQUEADO: no se versionan archivos .env:"
+  echo "$blocked"
+  exit 1
+fi
+exit 0

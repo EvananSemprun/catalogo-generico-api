@@ -1,0 +1,7 @@
+# pnpm 11 bloquea los scripts de instalación salvo que se aprueben acá.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  argon2: true # binario nativo del hash de contraseñas
+  esbuild: true
+  '@scarf/scarf': false # telemetría de swagger-ui: no hace falta

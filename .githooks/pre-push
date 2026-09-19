@@ -1,0 +1,8 @@
+#!/bin/sh
+# Corre SOLO la suite de seguridad (lista explícita en security-tests.txt), no la suite completa.
+tests=$(grep -Ev '^[[:space:]]*(#|$)' .githooks/security-tests.txt | tr '\n' ' ')
+if [ -z "$tests" ]; then
+  exit 0
+fi
+echo "Suite de seguridad: $tests"
+pnpm vitest run --config ./vitest.config.e2e.ts $tests

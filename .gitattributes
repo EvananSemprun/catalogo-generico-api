@@ -1,0 +1,4 @@
+# LF en todo el repo (prettier usa LF). Crítico para los hooks: un script sh con CRLF no ejecuta.
+* text=auto eol=lf
+.githooks/* text eol=lf
+*.sh text eol=lf
