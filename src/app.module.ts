@@ -9,6 +9,7 @@ import { CategoriesModule } from './categories/categories.module.js';
 import { RealIpThrottlerGuard } from './common/throttle/real-ip-throttler.guard.js';
 import { validateEnv } from './config/env.validation.js';
 import { HealthController } from './health/health.controller.js';
+import { VersionController } from './version/version.controller.js';
 import { ImagesModule } from './images/images.module.js';
 import { OgModule } from './og/og.module.js';
 import { OrdersModule } from './orders/orders.module.js';
@@ -41,7 +42,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     OgModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, VersionController],
   // El orden importa: primero el rate limit (frena fuerza bruta antes de tocar la BD),
   // después la sesión.
   providers: [

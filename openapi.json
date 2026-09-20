@@ -22,6 +22,27 @@
         ]
       }
     },
+    "/api/version": {
+      "get": {
+        "operationId": "VersionController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionInfo"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "versión"
+        ]
+      }
+    },
     "/api/admin/products/{productId}/images": {
       "post": {
         "operationId": "ProductImagesController_upload",
@@ -2100,6 +2121,18 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "VersionInfo": {
+        "type": "object",
+        "properties": {
+          "api": {
+            "type": "string",
+            "description": "Versión de la plantilla que corre esta tienda (el `version` del package.json)."
+          }
+        },
+        "required": [
+          "api"
         ]
       },
       "ProductImageView": {

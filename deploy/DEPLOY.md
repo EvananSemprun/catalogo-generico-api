@@ -3,7 +3,7 @@
 Una tienda = una base de datos, un proceso de PM2, un bloque de nginx y un dominio. Varias tiendas
 pueden compartir el mismo VPS (cada una con su puerto: 3000, 3001, ...).
 
-> Para dar de alta un cliente nuevo seguí primero `docs/NUEVO-CLIENTE.md` (carpeta del proyecto);
+> Para dar de alta un cliente nuevo seguí primero `../docs/NUEVO-CLIENTE.md` (en este mismo repo);
 > esta guía es la parte del servidor.
 
 ## 1. Requisitos del VPS (una sola vez)

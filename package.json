@@ -1,6 +1,6 @@
 {
   "name": "catalogo-generico-api",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "API del Catálogo Genérico (NestJS + Prisma + Postgres)",
   "private": true,
   "license": "UNLICENSED",
