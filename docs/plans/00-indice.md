@@ -38,6 +38,7 @@ adaptarse así** (sintaxis, no comportamiento). Detalle completo en `../../CLAUD
 | 4 | [`04-web-publico.md`](04-web-publico.md) | Catálogo, producto, carrito, envío por WhatsApp | 3 |
 | 5 | [`05-web-admin.md`](05-web-admin.md) | Admin completo | 3 (paralelizable con 4 tras la Task 4.1–4.3) |
 | 6 | [`06-og-deploy-plantilla.md`](06-og-deploy-plantilla.md) | Open Graph, deploy, smoke e2e, guía de cliente nuevo, presets demo | 4 y 5 |
+| 7 | [`07-v1.1-segunda-moneda-adicionales.md`](07-v1.1-segunda-moneda-adicionales.md) | v1.1.0: segunda moneda de presentación con tasa manual y adicionales con precio por producto | 1 a 6 |
 
 ## Convenciones obligatorias (aplican a TODAS las tareas)
 
