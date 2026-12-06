@@ -15,14 +15,14 @@ const R2_VARS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R
 async function main(): Promise<void> {
   const name = process.argv.find((arg) => arg.startsWith('--preset='))?.split('=')[1];
   const preset = PRESETS[name as keyof typeof PRESETS];
-  if (!preset) throw new Error(`Indicá el catálogo: --preset=${Object.keys(PRESETS).join(' | --preset=')}`);
+  if (!preset) throw new Error(`Indica el catálogo: --preset=${Object.keys(PRESETS).join(' | --preset=')}`);
 
   const storage = R2_VARS.every((key) => process.env[key]) ? new R2StorageService() : undefined;
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     console.log(`Cargando catálogo de demo "${name}"...`);
     await applyPreset(prisma, preset, { storage, log: console.log });
-    console.log('Listo. Recordá configurar el WhatsApp real de la tienda en el admin.');
+    console.log('Listo. Recuerda configurar el WhatsApp real de la tienda en el admin.');
   } finally {
     await prisma.$disconnect();
   }

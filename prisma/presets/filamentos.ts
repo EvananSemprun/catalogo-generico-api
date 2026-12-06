@@ -96,7 +96,7 @@ const products: PresetProduct[] = [
 export const filamentos: Preset = {
   settings: {
     storeName: 'Filamentos del Norte',
-    description: 'Filamento para impresión 3D con envío en el día. Elegí material, color y peso.',
+    description: 'Filamento para impresión 3D con envío en el día. Elige material, color y peso.',
     colorPrimary: '#0f766e',
     colorAccent: '#f59e0b',
     colorBackground: '#faf8f5',

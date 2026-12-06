@@ -46,7 +46,7 @@ export class R2StorageService implements StorageService {
     if (missing.length > 0) {
       this.logger.error(`Faltan variables de R2: ${missing.join(', ')}`);
       throw new ServiceUnavailableException(
-        'El almacenamiento de imágenes no está configurado. Revisá las variables R2_* del servidor.',
+        'El almacenamiento de imágenes no está configurado. Revisa las variables R2_* del servidor.',
       );
     }
     this.client = new S3Client({

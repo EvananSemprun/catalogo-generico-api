@@ -35,7 +35,7 @@ export class OrderFulfillmentService {
       for (const item of items) {
         if (!item.variantId) {
           throw new ConflictException(
-            `"${item.productName}" ya no existe en el catálogo; cancelá el pedido`,
+            `"${item.productName}" ya no existe en el catálogo; cancela el pedido`,
           );
         }
         // Descuento condicional y atómico: sin leer-y-después-escribir.

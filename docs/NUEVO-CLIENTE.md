@@ -119,9 +119,9 @@ git remote remove upstream     # si no, se lleva el camino a tu plantilla y a la
 git remote -v                  # comprobar que solo queda origin (o ninguno)
 ```
 
-- Revisar que no viaje ningún `.env` ni credencial (los repos ya los ignoran; si le pasás una
+- Revisar que no viaje ningún `.env` ni credencial (los repos ya los ignoran; si le pasas una
   carpeta comprimida en vez del repo, el `.env` SÍ está en el disco: sacarlo a mano).
-- Rotar lo que él ya no debería compartir con vos ni con otras tiendas: `JWT_SECRET`, el token de
+- Rotar lo que él ya no debería compartir contigo ni con otras tiendas: `JWT_SECRET`, el token de
   R2 y la contraseña de la base son de esa tienda y de nadie más.
 - Dejar por escrito qué se lleva: su código y sus datos. La plantilla y las mejoras futuras siguen
   siendo tuyas, y él ya no las recibe salvo que lo acuerden aparte.

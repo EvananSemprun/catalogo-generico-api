@@ -58,7 +58,7 @@ export class CategoriesService {
     const products = await this.prisma.product.count({ where: { categoryId: id } });
     if (products > 0) {
       throw new ConflictException(
-        'No se puede borrar una categoría con productos. Desactivala o mové los productos a otra categoría.',
+        'No se puede borrar una categoría con productos. Desactívala o mueve los productos a otra categoría.',
       );
     }
     await this.prisma.category.delete({ where: { id } });

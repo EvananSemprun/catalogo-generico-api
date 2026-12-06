@@ -16,7 +16,7 @@ import { buildWhatsappUrl } from './whatsapp-message.js';
 
 const MAX_CODE_ATTEMPTS = 5;
 const NOT_AVAILABLE =
-  'Uno de los productos ya no está disponible. Actualizá el catálogo e intentá de nuevo.';
+  'Uno de los productos ya no está disponible. Actualiza el catálogo e intenta de nuevo.';
 
 @Injectable()
 export class OrdersService {
@@ -39,7 +39,7 @@ export class OrdersService {
     if (!settings.whatsappNumber) {
       this.logger.error('Pedido rechazado: la tienda no tiene WhatsApp configurado');
       throw new ServiceUnavailableException(
-        'La tienda todavía no configuró su WhatsApp. Intentá más tarde.',
+        'La tienda todavía no configuró su WhatsApp. Intenta más tarde.',
       );
     }
     if (settings.requireCustomerData && (!dto.customerName || !dto.customerPhone)) {

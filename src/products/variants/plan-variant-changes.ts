@@ -79,7 +79,7 @@ export function planVariantChanges(
     const match = existing.find((variant) => variant.optionKey === optionKey);
     if (match && claimed.has(match.id)) {
       throw new VariantPlanError(
-        `La variante "${buildVariantLabel(input.optionValues)}" se está renombrando y agregando a la vez. Guardá en dos pasos.`,
+        `La variante "${buildVariantLabel(input.optionValues)}" se está renombrando y agregando a la vez. Guarda en dos pasos.`,
       );
     }
     if (match) {
@@ -102,7 +102,7 @@ export function planVariantChanges(
   const collision = updates.find((update) => unclaimedKeys.has(update.optionKey));
   if (collision) {
     throw new VariantPlanError(
-      `Ya existe la variante "${buildVariantLabel(collision.optionValues)}" (desactivada). Agregala sin id para reactivarla.`,
+      `Ya existe la variante "${buildVariantLabel(collision.optionValues)}" (desactivada). Agrégala sin id para reactivarla.`,
     );
   }
 

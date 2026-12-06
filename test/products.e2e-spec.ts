@@ -319,7 +319,7 @@ describe('Productos (admin)', () => {
         .delete(`/api/admin/products/${body.id}`)
         .set('Cookie', cookie)
         .expect(409);
-      expect(res.body.message).toMatch(/desactivalo/i);
+      expect(res.body.message).toMatch(/desactívalo/i);
     });
 
     it('borra un producto sin pedidos', async () => {

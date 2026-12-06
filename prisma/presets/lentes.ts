@@ -98,7 +98,7 @@ const products: PresetProduct[] = [
 export const lentes: Preset = {
   settings: {
     storeName: 'Óptica Solar',
-    description: 'Lentes de sol, marcos oftálmicos y deportivos. Escribinos y te asesoramos por WhatsApp.',
+    description: 'Lentes de sol, marcos oftálmicos y deportivos. Escríbenos y te asesoramos por WhatsApp.',
     colorPrimary: '#1c1917',
     colorAccent: '#ca8a04',
     colorBackground: '#fbfaf8',

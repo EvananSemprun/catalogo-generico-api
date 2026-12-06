@@ -71,7 +71,7 @@ export class ImageProcessor {
   async process(input: Buffer, purpose: ImagePurpose): Promise<ProcessedImage> {
     const format = await this.detectFormat(input);
     if (!format || !ALLOWED_INPUT_FORMATS.has(format)) {
-      throw new BadRequestException('Formato no permitido. Subí una imagen JPG, PNG o WebP.');
+      throw new BadRequestException('Formato no permitido. Sube una imagen JPG, PNG o WebP.');
     }
 
     const profile = PROFILES[purpose];
@@ -87,7 +87,7 @@ export class ImageProcessor {
       ]);
       return { full, thumb, og };
     } catch {
-      throw new BadRequestException('No se pudo procesar la imagen. Probá con otro archivo.');
+      throw new BadRequestException('No se pudo procesar la imagen. Prueba con otro archivo.');
     }
   }
 

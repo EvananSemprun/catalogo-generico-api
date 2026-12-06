@@ -85,7 +85,7 @@ describe('Administradores', () => {
 
   it('un admin NO puede desactivarse a sí mismo', async () => {
     const res = await as('patch', `/${adminId}`).send({ active: false }).expect(409);
-    expect(res.body.message).toMatch(/vos mismo/i);
+    expect(res.body.message).toMatch(/ti mismo/i);
   });
 
   it('desactivar a otro admin le corta la sesión al instante', async () => {

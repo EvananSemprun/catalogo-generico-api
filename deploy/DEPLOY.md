@@ -3,7 +3,7 @@
 Una tienda = una base de datos, un proceso de PM2, un bloque de nginx y un dominio. Varias tiendas
 pueden compartir el mismo VPS (cada una con su puerto: 3000, 3001, ...).
 
-> Para dar de alta un cliente nuevo seguí primero `../docs/NUEVO-CLIENTE.md` (en este mismo repo);
+> Para dar de alta un cliente nuevo sigue primero `../docs/NUEVO-CLIENTE.md` (en este mismo repo);
 > esta guía es la parte del servidor.
 
 ## 1. Requisitos del VPS (una sola vez)
@@ -19,7 +19,7 @@ pm2 startup systemd   # y ejecutar el comando que imprime (PM2 arranca con el se
 
 ## 2. Firewall — PRIMERO SSH, después lo demás
 
-Si activás el firewall sin permitir SSH, te quedás afuera del servidor.
+Si activas el firewall sin permitir SSH, te quedas afuera del servidor.
 
 ```bash
 sudo ufw allow OpenSSH
@@ -110,7 +110,7 @@ proxy **activado** (nube naranja).
 
 - `https://tienda.com` abre el catálogo.
 - Pegar el link en un chat de WhatsApp: tiene que verse el título, la descripción y la imagen.
-  (WhatsApp cachea la vista previa: para probar cambios, agregá `?v=2` al link.)
+  (WhatsApp cachea la vista previa: para probar cambios, agrega `?v=2` al link.)
 - `https://tienda.com/admin` → login.
 - Un pedido real de punta a punta y confirmarlo desde el admin.
 
@@ -120,7 +120,7 @@ Las imágenes ya viven en R2. La base, todos los días.
 
 El cron corre con TU usuario de Linux, no con `tienda`: sin `-h 127.0.0.1`, `pg_dump` entra por
 el socket local con autenticación `peer` y Postgres lo rechaza. Y como el cron no tiene a quién
-pedirle la contraseña, va en `~/.pgpass` (solo legible por vos, si no Postgres lo ignora):
+pedirle la contraseña, va en `~/.pgpass` (solo legible por ti, si no Postgres lo ignora):
 
 ```bash
 mkdir -p ~/backups

@@ -165,7 +165,7 @@ export class ProductsService {
       await tx.$queryRaw`SELECT "id" FROM "ProductVariant" WHERE "productId" = ${id} FOR UPDATE`;
       const orders = await tx.orderItem.count({ where: { productId: id } });
       if (orders > 0) {
-        throw new ConflictException('El producto tiene pedidos; desactivalo en lugar de borrarlo');
+        throw new ConflictException('El producto tiene pedidos; desactívalo en lugar de borrarlo');
       }
       await tx.product.delete({ where: { id } });
     });

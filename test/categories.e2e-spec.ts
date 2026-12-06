@@ -101,7 +101,7 @@ describe('Categorías (admin)', () => {
       .delete(`/api/admin/categories/${body.id}`)
       .set('Cookie', cookie)
       .expect(409);
-    expect(res.body.message).toMatch(/desactivala|mové los productos/i);
+    expect(res.body.message).toMatch(/desactívala|mueve los productos/i);
   });
 
   it('borra una categoría vacía; borrar una inexistente → 404', async () => {

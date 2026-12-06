@@ -44,7 +44,7 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto, actingAdminId: string): Promise<AdminUserView> {
     await this.findOrFail(id);
     if (dto.active === false && id === actingAdminId) {
-      throw new ConflictException('No podés desactivarte a vos mismo');
+      throw new ConflictException('No puedes desactivarte a ti mismo');
     }
     const user = await this.prisma.$transaction(async (tx) => {
       if (dto.active === false) {
@@ -68,7 +68,7 @@ export class UsersService {
     const user = await this.findOrFail(id);
     if (id === actingAdminId) {
       if (!dto.currentPassword) {
-        throw new BadRequestException('Para cambiar tu contraseña ingresá la actual');
+        throw new BadRequestException('Para cambiar tu contraseña ingresa la actual');
       }
       const valid = await argon2.verify(user.passwordHash, dto.currentPassword).catch(() => false);
       if (!valid) throw new UnauthorizedException('La contraseña actual no es correcta');

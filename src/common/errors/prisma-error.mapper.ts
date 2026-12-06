@@ -24,7 +24,7 @@ export function mapPrismaError(error: unknown): MappedError | undefined {
   if (isConnectionError(error)) {
     return {
       status: HttpStatus.SERVICE_UNAVAILABLE,
-      message: 'El servicio no está disponible en este momento. Intentá de nuevo en unos segundos.',
+      message: 'El servicio no está disponible en este momento. Intenta de nuevo en unos segundos.',
     };
   }
   const code = (error as { code?: unknown } | null)?.code;
