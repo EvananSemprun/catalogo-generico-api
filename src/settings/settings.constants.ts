@@ -10,4 +10,11 @@ export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export const E164_PHONE = /^\+[1-9][0-9]{7,14}$/;
 /** Código de país sin "+": de 1 a 3 dígitos y nunca empieza en 0 (ej: 1, 57, 593). */
 export const COUNTRY_CALLING_CODE = /^[1-9][0-9]{0,2}$/;
+/**
+ * Tasa de la segunda moneda como string decimal: hasta 12 enteros y 6 decimales (cabe en
+ * Decimal(18,6)), punto como separador, sin signo ni notación científica, y mayor que 0.
+ */
+export const SECONDARY_RATE = /^(?!0+(\.0+)?$)[0-9]{1,12}(\.[0-9]{1,6})?$/;
+/** Nombre corto de la segunda moneda ("Bs", "USD"): sin caracteres de control (saltos de línea). */
+export const SECONDARY_CURRENCY_NAME = /^[^\p{Cc}]{1,12}$/u;
 export const INSTAGRAM_URL = /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/;

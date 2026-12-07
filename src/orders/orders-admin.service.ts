@@ -59,6 +59,9 @@ export class OrdersAdminService {
     });
     return {
       ...this.summary(order),
+      secondaryCurrencyName: order.secondaryCurrencyName,
+      secondaryRate: order.secondaryRate?.toFixed() ?? null,
+      secondaryTotal: order.secondaryTotal ? money(order.secondaryTotal) : null,
       items,
       canFulfill: items.every((item) => item.canFulfill),
     };

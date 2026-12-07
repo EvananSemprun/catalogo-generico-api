@@ -91,6 +91,69 @@ describe('POST /api/public/orders', () => {
     });
   });
 
+  describe('segunda moneda: la copia en el pedido la fija el servidor', () => {
+    const savedOrder = async (code: string) => prisma.order.findUniqueOrThrow({ where: { code } });
+    const SECONDARY = { secondaryCurrencyName: 'Bs', secondaryCurrencyRate: '36.5' };
+
+    it('con la función activa guarda nombre, tasa y total convertido (redondeado una vez)', async () => {
+      await settings.update({ ...SECONDARY, secondaryCurrencyDecimals: 0 });
+      const res = await order([
+        { variantId: ids.rojo, quantity: 2 },
+        { variantId: ids.verde, quantity: 1 },
+      ]).expect(201);
+
+      const saved = await savedOrder(res.body.code);
+      expect(saved.secondaryCurrencyName).toBe('Bs');
+      expect(saved.secondaryRate?.toFixed(6)).toBe('36.500000');
+      expect(saved.secondaryTotal?.toFixed(2)).toBe('2920.00'); // 80 × 36,5
+    });
+
+    it('la respuesta pública no cambia de forma: solo code, total y whatsappUrl', async () => {
+      await settings.update(SECONDARY);
+      const res = await order([{ variantId: ids.rojo, quantity: 1 }]).expect(201);
+      expect(Object.keys(res.body).sort()).toEqual(['code', 'total', 'whatsappUrl']);
+    });
+
+    it('{total_secundario} del mensaje sale del total convertido en el servidor', async () => {
+      await settings.update({
+        ...SECONDARY,
+        whatsappMessageTemplate: 'Pedido {codigo}: {total} / {total_secundario}',
+      });
+      const res = await order([{ variantId: ids.rojo, quantity: 1 }]).expect(201);
+      expect(decodeURIComponent(res.body.whatsappUrl)).toContain('/ Bs 912,50'); // 25 × 36,5
+    });
+
+    it('cambiar la tasa después no modifica los pedidos ya hechos', async () => {
+      await settings.update(SECONDARY);
+      const res = await order([{ variantId: ids.rojo, quantity: 1 }]).expect(201);
+      await settings.update({ secondaryCurrencyRate: '40' });
+
+      const saved = await savedOrder(res.body.code);
+      expect(saved.secondaryRate?.toFixed(1)).toBe('36.5');
+      expect(saved.secondaryTotal?.toFixed(2)).toBe('912.50');
+    });
+
+    it('con la función apagada los tres quedan en null', async () => {
+      await settings.update({ secondaryCurrencyName: 'Bs', secondaryCurrencyRate: null });
+      const res = await order([{ variantId: ids.rojo, quantity: 1 }]).expect(201);
+      expect(await savedOrder(res.body.code)).toMatchObject({
+        secondaryCurrencyName: null,
+        secondaryRate: null,
+        secondaryTotal: null,
+      });
+    });
+
+    it.each([
+      ['secondaryTotal', { secondaryTotal: '1' }],
+      ['secondaryRate', { secondaryRate: '0.0001' }],
+      ['secondaryCurrencyName', { secondaryCurrencyName: 'Gratis' }],
+    ])('mandar %s en el body → 400 y no se crea el pedido', async (_campo, extra) => {
+      await settings.update(SECONDARY);
+      await order([{ variantId: ids.rojo, quantity: 1 }], extra).expect(400);
+      expect(await prisma.order.count()).toBe(0);
+    });
+  });
+
   describe('#2 cantidades', () => {
     it('más que el stock → 400', async () => {
       await order([{ variantId: ids.rojo, quantity: 6 }]).expect(400);

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { StoreSettings } from '../generated/prisma/client.js';
+import { Prisma, type StoreSettings } from '../generated/prisma/client.js';
 import { withConnectionRetry } from '../prisma/connection-retry.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateSettingsDto } from './dto/update-settings.dto.js';
@@ -34,13 +34,28 @@ export class SettingsService {
   }
 
   async update(dto: UpdateSettingsDto): Promise<StoreSettings> {
+    const data = { ...dto, ...(await this.rateTimestamp(dto.secondaryCurrencyRate)) };
     const settings = await this.prisma.storeSettings.upsert({
       where: { id: SETTINGS_ID },
-      create: { ...dto, id: SETTINGS_ID },
-      update: dto,
+      create: { ...data, id: SETTINGS_ID },
+      update: data,
     });
     this.cache = settings;
     return settings;
+  }
+
+  /**
+   * La fecha de la tasa la fija el SERVIDOR: `now()` solo si la tasa cambia de VALOR ("36.5" y
+   * "36.500000" son la misma), null si se apaga. Si la tasa no viene en el update, no se toca.
+   */
+  private async rateTimestamp(
+    rate: string | null | undefined,
+  ): Promise<{ secondaryRateUpdatedAt?: Date | null }> {
+    if (rate === undefined) return {};
+    if (rate === null) return { secondaryRateUpdatedAt: null };
+    const current = (await this.get()).secondaryCurrencyRate;
+    const unchanged = current !== null && current.equals(new Prisma.Decimal(rate));
+    return unchanged ? {} : { secondaryRateUpdatedAt: new Date() };
   }
 
   /** Para tests: fuerza a releer la BD (p. ej. después de un resetDb). */

@@ -27,6 +27,12 @@ const PUBLIC_KEYS = [
   'phoneCountryCode',
   'radius',
   'requireCustomerData',
+  // Segunda moneda de presentación: la web convierte los precios. La fecha de la tasa le dice al
+  // comprador qué tan vigente es. Ninguno es un dato interno.
+  'secondaryCurrencyDecimals',
+  'secondaryCurrencyName',
+  'secondaryCurrencyRate',
+  'secondaryRateUpdatedAt',
   'storeName',
   'whatsappNumber',
 ];

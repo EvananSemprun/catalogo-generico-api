@@ -24,6 +24,8 @@ import {
   HEX_COLOR,
   INSTAGRAM_URL,
   RADII,
+  SECONDARY_CURRENCY_NAME,
+  SECONDARY_RATE,
 } from '../settings.constants.js';
 
 const COLOR_MESSAGE = 'El color debe tener formato hexadecimal, ej: #1F2937';
@@ -99,6 +101,30 @@ export class UpdateSettingsDto {
 
   @ApiPropertyOptional({ enum: [0, 2] }) @IsOptionalNotNull() @IsIn([0, 2])
   currencyDecimals?: number;
+
+  // --- Segunda moneda (solo de presentación; null en nombre o tasa la apaga) ---
+  @ApiPropertyOptional({ nullable: true, example: 'Bs' })
+  @IsOptional()
+  @IsString()
+  @Matches(SECONDARY_CURRENCY_NAME, {
+    message: 'El nombre de la segunda moneda va de 1 a 12 caracteres, sin saltos de línea',
+  })
+  secondaryCurrencyName?: string | null;
+
+  /** String y no number: una tasa como 36.123456 no debe pasar por float. */
+  @ApiPropertyOptional({ nullable: true, example: '36.5' })
+  @IsOptional()
+  @IsString()
+  @Matches(SECONDARY_RATE, {
+    message: 'La tasa debe ser un número mayor que 0, con punto decimal y hasta 6 decimales, ej: 36.5',
+  })
+  secondaryCurrencyRate?: string | null;
+
+  @ApiPropertyOptional({ enum: [0, 2] }) @IsOptionalNotNull() @IsIn([0, 2])
+  secondaryCurrencyDecimals?: number;
+
+  // secondaryRateUpdatedAt NO está acá a propósito: lo fija el servidor (forbidNonWhitelisted
+  // rechaza el campo si un cliente lo manda).
 
   @ApiPropertyOptional({ example: 'es-CO' }) @IsOptionalNotNull() @IsLocale()
   locale?: string;

@@ -1,5 +1,9 @@
 import type { StoreSettings } from '../generated/prisma/client.js';
-import type { PublicSettings } from './settings.view.js';
+import type { AdminSettings, PublicSettings } from './settings.view.js';
+
+/** La tasa sale SIEMPRE como string decimal (nunca un objeto Decimal ni un number). */
+const rateToString = (settings: StoreSettings): string | null =>
+  settings.secondaryCurrencyRate?.toFixed() ?? null;
 
 /**
  * Proyección pública CAMPO POR CAMPO, a propósito sin spread ni omit: un campo nuevo en
@@ -24,7 +28,16 @@ export function toPublicSettings(settings: StoreSettings): PublicSettings {
     currencyCode: settings.currencyCode,
     currencySymbol: settings.currencySymbol,
     currencyDecimals: settings.currencyDecimals,
+    secondaryCurrencyName: settings.secondaryCurrencyName,
+    secondaryCurrencyRate: rateToString(settings),
+    secondaryCurrencyDecimals: settings.secondaryCurrencyDecimals,
+    secondaryRateUpdatedAt: settings.secondaryRateUpdatedAt,
     locale: settings.locale,
     requireCustomerData: settings.requireCustomerData,
   };
+}
+
+/** Vista del admin: todos los campos (es su propia configuración), con la tasa como string. */
+export function toAdminSettings(settings: StoreSettings): AdminSettings {
+  return { ...settings, secondaryCurrencyRate: rateToString(settings) };
 }

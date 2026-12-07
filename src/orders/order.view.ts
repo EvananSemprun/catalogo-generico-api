@@ -41,6 +41,12 @@ export class AdminOrderItem {
 }
 
 export class AdminOrderDetail extends AdminOrderSummary {
+  /** Copia de la segunda moneda al crear el pedido (null si estaba apagada). */
+  secondaryCurrencyName: string | null;
+  /** Tasa usada, como string decimal (ej: "36.5"). */
+  secondaryRate: string | null;
+  /** Total en la segunda moneda, como string con 2 decimales. */
+  secondaryTotal: string | null;
   items: AdminOrderItem[];
   /** ¿Alcanza hoy el stock para confirmar el pedido completo? */
   canFulfill: boolean;

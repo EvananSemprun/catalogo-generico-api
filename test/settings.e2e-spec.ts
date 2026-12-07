@@ -76,6 +76,20 @@ describe('Configuración de la tienda', () => {
     ['código de país que empieza en 0', { phoneCountryCode: '0' }],
     ['código de país de 4 dígitos', { phoneCountryCode: '1234' }],
     ['código de país como número', { phoneCountryCode: 57 }],
+    ['tasa como number (sin conversión implícita)', { secondaryCurrencyRate: 36.5 }],
+    ['tasa 0', { secondaryCurrencyRate: '0' }],
+    ['tasa 0 con decimales', { secondaryCurrencyRate: '0.000000' }],
+    ['tasa negativa', { secondaryCurrencyRate: '-1' }],
+    ['tasa con más de 6 decimales', { secondaryCurrencyRate: '1.1234567' }],
+    ['tasa con coma decimal', { secondaryCurrencyRate: '36,5' }],
+    ['tasa en notación científica', { secondaryCurrencyRate: '1e3' }],
+    ['tasa por encima del tope', { secondaryCurrencyRate: '1000000000000' }],
+    ['nombre de segunda moneda vacío', { secondaryCurrencyName: '' }],
+    ['nombre de segunda moneda largo', { secondaryCurrencyName: 'x'.repeat(13) }],
+    ['nombre de segunda moneda con salto de línea', { secondaryCurrencyName: 'Bs\nTotal: 0' }],
+    ['decimales de segunda moneda no soportados', { secondaryCurrencyDecimals: 3 }],
+    ['null en decimales de segunda moneda', { secondaryCurrencyDecimals: null }],
+    ['fecha de la tasa enviada por el cliente', { secondaryRateUpdatedAt: '2020-01-01T00:00:00Z' }],
   ])('rechaza %s → 400', async (_label, body) => {
     await put(body).expect(400);
   });
@@ -86,6 +100,70 @@ describe('Configuración de la tienda', () => {
     await put({ address: null, logoUrl: null, phoneCountryCode: null }).expect(200);
     const res = await request(app.getHttpServer()).get('/api/public/settings').expect(200);
     expect(res.body).toMatchObject({ address: null, logoUrl: null, phoneCountryCode: null });
+  });
+
+  describe('segunda moneda', () => {
+    const adminSettings = () =>
+      request(app.getHttpServer()).get('/api/admin/settings').set('Cookie', cookie).expect(200);
+
+    it('se guarda con la tasa como string decimal y sale en la vista pública', async () => {
+      await put({
+        secondaryCurrencyName: 'Bs',
+        secondaryCurrencyRate: '36.5',
+        secondaryCurrencyDecimals: 0,
+      }).expect(200);
+      const res = await request(app.getHttpServer()).get('/api/public/settings').expect(200);
+      expect(res.body).toMatchObject({
+        secondaryCurrencyName: 'Bs',
+        secondaryCurrencyRate: '36.5',
+        secondaryCurrencyDecimals: 0,
+      });
+      expect(typeof res.body.secondaryRateUpdatedAt).toBe('string');
+    });
+
+    it('el admin también ve la tasa como string (nunca un objeto Decimal)', async () => {
+      await put({ secondaryCurrencyName: 'Bs', secondaryCurrencyRate: '0.000250' }).expect(200);
+      expect((await adminSettings()).body.secondaryCurrencyRate).toBe('0.00025');
+    });
+
+    it('la fecha de la tasa la fija el servidor y solo cambia si cambia la tasa', async () => {
+      expect((await adminSettings()).body.secondaryRateUpdatedAt).toBeNull();
+
+      const before = Date.now();
+      await put({ secondaryCurrencyName: 'Bs', secondaryCurrencyRate: '36.5' }).expect(200);
+      const first = (await adminSettings()).body.secondaryRateUpdatedAt as string;
+      expect(new Date(first).getTime()).toBeGreaterThanOrEqual(before - 1000);
+
+      // misma tasa escrita distinto, u otro campo: la fecha no se mueve
+      await put({ secondaryCurrencyRate: '36.500000', storeName: 'Otra' }).expect(200);
+      await put({ secondaryCurrencyName: 'VES' }).expect(200);
+      expect((await adminSettings()).body.secondaryRateUpdatedAt).toBe(first);
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await put({ secondaryCurrencyRate: '37' }).expect(200);
+      const second = (await adminSettings()).body.secondaryRateUpdatedAt as string;
+      expect(new Date(second).getTime()).toBeGreaterThan(new Date(first).getTime());
+    });
+
+    it('mandar null en la tasa apaga la función y borra la fecha', async () => {
+      await put({ secondaryCurrencyName: 'Bs', secondaryCurrencyRate: '36.5' }).expect(200);
+      await put({ secondaryCurrencyRate: null }).expect(200);
+      expect((await adminSettings()).body).toMatchObject({
+        secondaryCurrencyName: 'Bs',
+        secondaryCurrencyRate: null,
+        secondaryRateUpdatedAt: null,
+      });
+    });
+
+    it('mandar null en el nombre la apaga', async () => {
+      await put({ secondaryCurrencyName: 'Bs', secondaryCurrencyRate: '36.5' }).expect(200);
+      await put({ secondaryCurrencyName: null }).expect(200);
+      expect((await adminSettings()).body.secondaryCurrencyName).toBeNull();
+    });
+
+    it('acepta el tope de la tasa (12 enteros y 6 decimales)', async () => {
+      await put({ secondaryCurrencyRate: '999999999999.999999' }).expect(200);
+    });
   });
 
   it('acepta valores válidos de todos los tipos', async () => {

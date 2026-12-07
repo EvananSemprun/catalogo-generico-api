@@ -5,6 +5,11 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { formatMoney } from '../common/money/format-money.js';
+import {
+  formatSecondaryMoney,
+  isSecondaryEnabled,
+  toSecondary,
+} from '../common/money/secondary-money.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { buildVariantLabel } from '../products/variants/option-key.js';
@@ -93,11 +98,24 @@ export class OrdersService {
     });
     const total = lines.reduce((sum, line) => sum.add(line.lineTotal), new Prisma.Decimal(0));
 
+    // Copia de la segunda moneda: cambiar la tasa después no altera este pedido. El total se
+    // convierte UNA vez (no por línea), igual que en la web.
+    const secondary = isSecondaryEnabled(settings)
+      ? {
+          name: settings.secondaryCurrencyName,
+          rate: settings.secondaryCurrencyRate,
+          total: toSecondary(total, settings.secondaryCurrencyRate, settings.secondaryCurrencyDecimals),
+        }
+      : null;
+
     const order = await this.createWithUniqueCode({
       status: 'PENDING',
       customerName: dto.customerName ?? null,
       customerPhone,
       total,
+      secondaryCurrencyName: secondary?.name ?? null,
+      secondaryRate: secondary?.rate ?? null,
+      secondaryTotal: secondary?.total ?? null,
       clientIp,
       items: { create: lines },
     });
@@ -112,6 +130,13 @@ export class OrdersService {
         code: order.code,
         customerName: dto.customerName,
         total: money(total),
+        secondaryTotal: secondary
+          ? formatSecondaryMoney(secondary.total, {
+              name: secondary.name,
+              decimals: settings.secondaryCurrencyDecimals,
+              locale: settings.locale,
+            })
+          : undefined,
         items: lines.map((line) => ({
           quantity: line.quantity,
           productName: line.productName,

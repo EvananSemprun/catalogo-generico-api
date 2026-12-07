@@ -11,6 +11,8 @@ export interface WhatsappMessageInput {
   code: string;
   customerName?: string;
   total: string;
+  /** Total ya formateado en la segunda moneda; undefined si la función está apagada. */
+  secondaryTotal?: string;
   items: WhatsappItem[];
 }
 
@@ -23,7 +25,8 @@ const itemLine = (item: WhatsappItem): string => {
 
 /**
  * Link wa.me con el pedido armado desde la plantilla de la tienda.
- * Placeholders: {codigo} {nombre} {items} {total}. Reemplazo en UNA pasada: un valor insertado
+ * Placeholders: {codigo} {nombre} {items} {total} {total_secundario} (vacío si la segunda moneda
+ * está apagada). Reemplazo en UNA pasada: un valor insertado
  * (p. ej. un nombre "{total}") nunca se vuelve a interpretar como placeholder.
  */
 export function buildWhatsappUrl(input: WhatsappMessageInput): string {
@@ -32,9 +35,10 @@ export function buildWhatsappUrl(input: WhatsappMessageInput): string {
     nombre: input.customerName ?? 'cliente',
     items: input.items.map(itemLine).join('\n'),
     total: input.total,
+    total_secundario: input.secondaryTotal ?? '',
   };
   const message = input.template.replace(
-    /\{(codigo|nombre|items|total)\}/g,
+    /\{(codigo|nombre|items|total|total_secundario)\}/g,
     (_match, key: string) => values[key],
   );
   const phone = input.whatsappNumber.replace(/\D/g, '');

@@ -41,6 +41,31 @@ describe('buildWhatsappUrl', () => {
     expect(text).toBe('A7K-2M9 A7K-2M9 {otro}');
   });
 
+  describe('{total_secundario}', () => {
+    const template = 'Total: {total} ({total_secundario})';
+
+    it('se expande con el total en la segunda moneda', () => {
+      const text = textOf(buildWhatsappUrl({ ...base, template, secondaryTotal: 'Bs 1.825,00' }));
+      expect(text).toBe('Total: $50,00 (Bs 1.825,00)');
+    });
+
+    it('con la función apagada queda vacío', () => {
+      expect(textOf(buildWhatsappUrl({ ...base, template }))).toBe('Total: $50,00 ()');
+    });
+
+    it('un valor con placeholders no se re-expande', () => {
+      const text = textOf(
+        buildWhatsappUrl({
+          ...base,
+          template: '{nombre} {total_secundario}',
+          customerName: '{total_secundario}',
+          secondaryTotal: 'Bs 1,00',
+        }),
+      );
+      expect(text).toBe('{total_secundario} Bs 1,00');
+    });
+  });
+
   it('caracteres especiales (&, #, ?) no rompen la URL', () => {
     const url = buildWhatsappUrl({ ...base, items: [{ ...base.items[0], productName: 'A&B #1?' }] });
     expect(textOf(url)).toContain('A&B #1?');

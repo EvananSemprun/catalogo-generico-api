@@ -2351,6 +2351,25 @@
           "currencyDecimals": {
             "type": "number"
           },
+          "secondaryCurrencyName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Segunda moneda de PRESENTACIÓN. Activa solo con nombre y tasa > 0."
+          },
+          "secondaryCurrencyRate": {
+            "type": "string",
+            "nullable": true,
+            "description": "Unidades de la segunda moneda por 1 de la base, como string decimal (ej: \"36.5\")."
+          },
+          "secondaryCurrencyDecimals": {
+            "type": "number"
+          },
+          "secondaryRateUpdatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Cuándo cambió la tasa por última vez (lo fija el servidor)."
+          },
           "locale": {
             "type": "string"
           },
@@ -2383,6 +2402,10 @@
           "currencyCode",
           "currencySymbol",
           "currencyDecimals",
+          "secondaryCurrencyName",
+          "secondaryCurrencyRate",
+          "secondaryCurrencyDecimals",
+          "secondaryRateUpdatedAt",
           "locale",
           "requireCustomerData"
         ]
@@ -2480,6 +2503,24 @@
               2
             ]
           },
+          "secondaryCurrencyName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Bs"
+          },
+          "secondaryCurrencyRate": {
+            "type": "string",
+            "nullable": true,
+            "description": "String y no number: una tasa como 36.123456 no debe pasar por float.",
+            "example": "36.5"
+          },
+          "secondaryCurrencyDecimals": {
+            "type": "number",
+            "enum": [
+              0,
+              2
+            ]
+          },
           "locale": {
             "type": "string",
             "example": "es-CO"
@@ -2569,6 +2610,25 @@
           "currencyDecimals": {
             "type": "number"
           },
+          "secondaryCurrencyName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Segunda moneda de PRESENTACIÓN. Activa solo con nombre y tasa > 0."
+          },
+          "secondaryCurrencyRate": {
+            "type": "string",
+            "nullable": true,
+            "description": "Unidades de la segunda moneda por 1 de la base, como string decimal (ej: \"36.5\")."
+          },
+          "secondaryCurrencyDecimals": {
+            "type": "number"
+          },
+          "secondaryRateUpdatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Cuándo cambió la tasa por última vez (lo fija el servidor)."
+          },
           "locale": {
             "type": "string"
           },
@@ -2594,6 +2654,10 @@
           "currencyCode",
           "currencySymbol",
           "currencyDecimals",
+          "secondaryCurrencyName",
+          "secondaryCurrencyRate",
+          "secondaryCurrencyDecimals",
+          "secondaryRateUpdatedAt",
           "locale",
           "requireCustomerData"
         ]
@@ -3724,6 +3788,21 @@
       "AdminOrderDetail": {
         "type": "object",
         "properties": {
+          "secondaryCurrencyName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Copia de la segunda moneda al crear el pedido (null si estaba apagada)."
+          },
+          "secondaryRate": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tasa usada, como string decimal (ej: \"36.5\")."
+          },
+          "secondaryTotal": {
+            "type": "string",
+            "nullable": true,
+            "description": "Total en la segunda moneda, como string con 2 decimales."
+          },
           "items": {
             "type": "array",
             "items": {
@@ -3775,6 +3854,9 @@
           }
         },
         "required": [
+          "secondaryCurrencyName",
+          "secondaryRate",
+          "secondaryTotal",
           "items",
           "canFulfill",
           "id",

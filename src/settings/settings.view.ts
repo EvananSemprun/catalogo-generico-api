@@ -18,6 +18,13 @@ export class PublicSettings {
   currencyCode: string;
   currencySymbol: string;
   currencyDecimals: number;
+  /** Segunda moneda de PRESENTACIÓN. Activa solo con nombre y tasa > 0. */
+  secondaryCurrencyName: string | null;
+  /** Unidades de la segunda moneda por 1 de la base, como string decimal (ej: "36.5"). */
+  secondaryCurrencyRate: string | null;
+  secondaryCurrencyDecimals: number;
+  /** Cuándo cambió la tasa por última vez (lo fija el servidor). */
+  secondaryRateUpdatedAt: Date | null;
   locale: string;
   requireCustomerData: boolean;
 }

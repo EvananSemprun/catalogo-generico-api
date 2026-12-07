@@ -35,6 +35,27 @@ describe('Pedidos (lectura del admin)', () => {
     await api.get('/api/admin/orders/x').expect(401);
   });
 
+  it('detalle: muestra la copia de la segunda moneda (null si el pedido no la tenía)', async () => {
+    const variant = await seedVariant(app, 10);
+    const sinMoneda = await seedOrder(app, [[variant, 1]]);
+    const conMoneda = await seedOrder(app, [[variant, 2]]);
+    await prisma.order.update({
+      where: { id: conMoneda },
+      data: { secondaryCurrencyName: 'Bs', secondaryRate: '36.5', secondaryTotal: '730' },
+    });
+
+    expect((await get(`/${conMoneda}`).expect(200)).body).toMatchObject({
+      secondaryCurrencyName: 'Bs',
+      secondaryRate: '36.5',
+      secondaryTotal: '730.00',
+    });
+    expect((await get(`/${sinMoneda}`).expect(200)).body).toMatchObject({
+      secondaryCurrencyName: null,
+      secondaryRate: null,
+      secondaryTotal: null,
+    });
+  });
+
   it('listado: más nuevos primero, con cantidad de ítems y sin la IP del cliente', async () => {
     const variant = await seedVariant(app, 10);
     await seedOrder(app, [[variant, 1]], { customerName: 'Primera' });
