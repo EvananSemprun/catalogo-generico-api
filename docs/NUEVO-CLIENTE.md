@@ -69,7 +69,8 @@ Entrar a `https://<dominio>/admin` con el usuario del seed:
    (1200 × 630: es la que se ve al pegar el link en WhatsApp).
 2. **Colores y estilo**: colores de marca (la vista previa avisa si el contraste es bajo),
    tipografía y bordes.
-3. **Contacto**: WhatsApp (botón "Probar"), Instagram, dirección.
+3. **Contacto**: WhatsApp (botón "Probar"), **código de país de los clientes** (ej. `57`: sin él,
+   el botón "Escribirle" de cada pedido abre un número equivocado), Instagram, dirección.
 4. **Pedidos y moneda**: pedir o no datos del cliente, mensaje de WhatsApp, moneda, formato de
    números, zona horaria, límites por pedido, umbral de stock bajo.
 5. **Usuarios**: crear el usuario del cliente y **cambiar/desactivar** el del seed.
@@ -80,7 +81,7 @@ Entrar a `https://<dominio>/admin` con el usuario del seed:
 - [ ] Desde un teléfono: abrir el catálogo, agregar un producto, enviar el pedido → se abre
       WhatsApp con el mensaje armado y llega al número de la tienda.
 - [ ] En el panel: el pedido aparece en Pendientes; confirmarlo → baja el stock; las
-      estadísticas lo muestran.
+      estadísticas lo muestran. El botón "Escribirle" del pedido abre el chat de ese teléfono.
 - [ ] Pegar el link del catálogo y el de un producto en un chat: se ve título, descripción e
       imagen.
 - [ ] Entregarle al cliente: link del catálogo, link del panel y su usuario.

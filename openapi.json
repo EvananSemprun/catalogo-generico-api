@@ -2329,6 +2329,11 @@
           "whatsappNumber": {
             "type": "string"
           },
+          "phoneCountryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código de país (sin +) de los teléfonos de los clientes. Null = no se completa."
+          },
           "instagramUrl": {
             "type": "string",
             "nullable": true
@@ -2372,6 +2377,7 @@
           "fontFamily",
           "radius",
           "whatsappNumber",
+          "phoneCountryCode",
           "instagramUrl",
           "address",
           "currencyCode",
@@ -2437,6 +2443,11 @@
           "whatsappNumber": {
             "type": "string",
             "example": "+573001234567"
+          },
+          "phoneCountryCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "57"
           },
           "whatsappMessageTemplate": {
             "type": "string",
@@ -2536,6 +2547,11 @@
           "whatsappNumber": {
             "type": "string"
           },
+          "phoneCountryCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código de país (sin +) de los teléfonos de los clientes. Null = no se completa."
+          },
           "instagramUrl": {
             "type": "string",
             "nullable": true
@@ -2572,6 +2588,7 @@
           "fontFamily",
           "radius",
           "whatsappNumber",
+          "phoneCountryCode",
           "instagramUrl",
           "address",
           "currencyCode",

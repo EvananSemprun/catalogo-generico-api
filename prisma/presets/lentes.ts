@@ -110,6 +110,7 @@ export const lentes: Preset = {
     locale: 'es-CO',
     timezone: 'America/Bogota',
     whatsappNumber: '+573001234567',
+    phoneCountryCode: '57',
   },
   categories: ['De sol', 'Oftálmicos', 'Deportivos', 'Accesorios'],
   products,

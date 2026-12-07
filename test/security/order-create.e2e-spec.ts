@@ -167,6 +167,34 @@ describe('POST /api/public/orders', () => {
       await order([{ variantId: ids.rojo, quantity: 1 }], extra).expect(400);
     });
 
+    describe('teléfono: se guarda en formato internacional (el panel le escribe por wa.me)', () => {
+      const savedPhone = async (customerPhone: string) => {
+        const res = await order([{ variantId: ids.rojo, quantity: 1 }], { customerPhone }).expect(201);
+        return (await prisma.order.findUniqueOrThrow({ where: { code: res.body.code } })).customerPhone;
+      };
+
+      it('un número local se completa con el código de país de la tienda', async () => {
+        await settings.update({ phoneCountryCode: '57' });
+        expect(await savedPhone('3009876543')).toBe('+573009876543');
+      });
+
+      it('uno con + o con 00 ya es internacional', async () => {
+        await settings.update({ phoneCountryCode: '57' });
+        expect(await savedPhone('+12025550123')).toBe('+12025550123');
+        expect(await savedPhone('00447911123456')).toBe('+447911123456');
+      });
+
+      it('sin código de país configurado se guarda como lo escribió', async () => {
+        expect(await savedPhone('3009876543')).toBe('3009876543');
+      });
+
+      it('si con el código supera 15 dígitos → 400 y no se crea el pedido', async () => {
+        await settings.update({ phoneCountryCode: '57' });
+        await order([{ variantId: ids.rojo, quantity: 1 }], { customerPhone: '12345678901234' }).expect(400);
+        expect(await prisma.order.count()).toBe(0);
+      });
+    });
+
     it('acepta nombres con tildes, ñ y apóstrofes', async () => {
       await order([{ variantId: ids.rojo, quantity: 1 }], { customerName: "María José O'Neill Ñúñez" }).expect(
         201,

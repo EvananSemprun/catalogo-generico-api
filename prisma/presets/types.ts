@@ -14,6 +14,7 @@ export interface Preset {
     locale: string;
     timezone: string;
     whatsappNumber: string;
+    phoneCountryCode: string;
   };
   categories: string[];
   products: PresetProduct[];

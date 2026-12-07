@@ -11,6 +11,8 @@ export class PublicSettings {
   fontFamily: string;
   radius: string;
   whatsappNumber: string;
+  /** Código de país (sin +) de los teléfonos de los clientes. Null = no se completa. */
+  phoneCountryCode: string | null;
   instagramUrl: string | null;
   address: string | null;
   currencyCode: string;

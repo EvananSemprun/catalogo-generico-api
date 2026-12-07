@@ -16,7 +16,7 @@ const SKIP = /node_modules|[\\/]generated[\\/]|[\\/]migrations[\\/]|no-voseo\.sp
 const ALLOWED = new Set([
   'acá', 'además', 'ahí', 'allá', 'allí', 'aquí', 'así', 'atrás', 'bebé', 'café', 'caché',
   'degradé', 'demás', 'después', 'detrás', 'esté', 'está', 'francés', 'inglés', 'interés', 'jamás',
-  'japonés', 'josé', 'menú', 'país', 'portugués', 'quizás', 'qué', 'también', 'través',
+  'japonés', 'josé', 'más', 'menú', 'país', 'portugués', 'quizás', 'qué', 'también', 'través',
 ]);
 const PRONOUNS = new Set(['vos', 'sos']);
 /**
@@ -30,7 +30,7 @@ function voseoWords(text: string): string[] {
   return (code.match(/\p{L}+/gu) ?? []).filter((word) => {
     const w = word.toLowerCase();
     if (PRONOUNS.has(w)) return true;
-    if (w.length < 4 || ALLOWED.has(w) || w.endsWith('ías')) return false;
+    if (w.length < 3 || ALLOWED.has(w) || w.endsWith('ías')) return false;
     const imperative = /[áéí]$/u.test(w) && !FUTURE.test(w);
     const present = /(ás|és|ís)$/u.test(w);
     return imperative || present;
@@ -49,7 +49,7 @@ describe('textos sin voseo', () => {
     expect(voseoWords('Confirmá el pedido. Elegí un color. Si querés, podés guardarlo vos.')).toEqual([
       'Confirmá', 'Elegí', 'querés', 'podés', 'vos',
     ]);
-    expect(voseoWords('Esperá unos minutos.')).toEqual(['Esperá']);
+    expect(voseoWords('Esperá unos minutos. Usá solo letras.')).toEqual(['Esperá', 'Usá']);
     expect(voseoWords('Está en la caché, después podrá verse. También en inglés. Días.')).toEqual([]);
     expect(voseoWords('// Confirmá en un comentario\nconst url = "https://wa.me"')).toEqual([]);
   });

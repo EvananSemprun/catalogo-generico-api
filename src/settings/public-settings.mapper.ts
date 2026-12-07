@@ -18,6 +18,7 @@ export function toPublicSettings(settings: StoreSettings): PublicSettings {
     fontFamily: settings.fontFamily,
     radius: settings.radius,
     whatsappNumber: settings.whatsappNumber,
+    phoneCountryCode: settings.phoneCountryCode,
     instagramUrl: settings.instagramUrl,
     address: settings.address,
     currencyCode: settings.currencyCode,

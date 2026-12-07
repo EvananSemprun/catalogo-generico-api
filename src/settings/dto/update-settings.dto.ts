@@ -18,6 +18,7 @@ import {
   IsTimeZone,
 } from '../../common/validation/validators.js';
 import {
+  COUNTRY_CALLING_CODE,
   E164_PHONE,
   FONT_FAMILIES,
   HEX_COLOR,
@@ -69,6 +70,12 @@ export class UpdateSettingsDto {
   @IsOptionalNotNull()
   @Matches(E164_PHONE, { message: 'El WhatsApp debe ir en formato internacional, ej: +573001234567' })
   whatsappNumber?: string;
+
+  @ApiPropertyOptional({ nullable: true, example: '57' })
+  @IsOptional()
+  @IsString()
+  @Matches(COUNTRY_CALLING_CODE, { message: 'El código de país son de 1 a 3 dígitos sin +, ej: 57' })
+  phoneCountryCode?: string | null;
 
   @ApiPropertyOptional() @IsOptionalNotNull() @IsString() @Length(1, 1000)
   whatsappMessageTemplate?: string;

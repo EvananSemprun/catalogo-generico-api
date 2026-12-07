@@ -72,20 +72,26 @@ describe('Configuración de la tienda', () => {
     ['null en un campo obligatorio', { storeName: null }],
     ['campo inexistente (mass-assignment)', { id: 2 }],
     ['plantilla demasiado larga', { whatsappMessageTemplate: 'x'.repeat(1001) }],
+    ['código de país con +', { phoneCountryCode: '+57' }],
+    ['código de país que empieza en 0', { phoneCountryCode: '0' }],
+    ['código de país de 4 dígitos', { phoneCountryCode: '1234' }],
+    ['código de país como número', { phoneCountryCode: 57 }],
   ])('rechaza %s → 400', async (_label, body) => {
     await put(body).expect(400);
   });
 
   it('los campos opcionales se pueden vaciar con null', async () => {
     await put({ address: 'Calle 1', logoUrl: 'https://img.ejemplo.com/logo/abc.webp' }).expect(200);
-    await put({ address: null, logoUrl: null }).expect(200);
+    await put({ phoneCountryCode: '57' }).expect(200);
+    await put({ address: null, logoUrl: null, phoneCountryCode: null }).expect(200);
     const res = await request(app.getHttpServer()).get('/api/public/settings').expect(200);
-    expect(res.body).toMatchObject({ address: null, logoUrl: null });
+    expect(res.body).toMatchObject({ address: null, logoUrl: null, phoneCountryCode: null });
   });
 
   it('acepta valores válidos de todos los tipos', async () => {
     await put({
       whatsappNumber: '+573001234567',
+      phoneCountryCode: '57',
       currencyCode: 'COP',
       currencySymbol: '$',
       currencyDecimals: 0,

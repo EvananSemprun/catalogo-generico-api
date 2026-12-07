@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { buildVariantLabel } from '../products/variants/option-key.js';
 import { SettingsService } from '../settings/settings.service.js';
 import type { CreateOrderDto } from './dto/create-order.dto.js';
+import { toInternationalPhone } from './customer-phone.js';
 import { generateOrderCode } from './order-code.js';
 import type { CreatedOrder } from './order.view.js';
 import { buildWhatsappUrl } from './whatsapp-message.js';
@@ -44,6 +45,11 @@ export class OrdersService {
     }
     if (settings.requireCustomerData && (!dto.customerName || !dto.customerPhone)) {
       throw new BadRequestException('Para hacer el pedido necesitamos tu nombre y tu teléfono');
+    }
+    const customerPhone =
+      dto.customerPhone === undefined ? null : toInternationalPhone(dto.customerPhone, settings.phoneCountryCode);
+    if (dto.customerPhone !== undefined && customerPhone === null) {
+      throw new BadRequestException('El teléfono no es válido: revisa la cantidad de dígitos');
     }
     if (dto.items.length > settings.maxItemsPerOrder) {
       throw new BadRequestException(
@@ -90,7 +96,7 @@ export class OrdersService {
     const order = await this.createWithUniqueCode({
       status: 'PENDING',
       customerName: dto.customerName ?? null,
-      customerPhone: dto.customerPhone ?? null,
+      customerPhone,
       total,
       clientIp,
       items: { create: lines },

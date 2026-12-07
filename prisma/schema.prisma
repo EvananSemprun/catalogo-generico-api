@@ -51,6 +51,9 @@ model StoreSettings {
   fontFamily              String   @default("inter")
   radius                  String   @default("md")
   whatsappNumber          String   @default("")
+  /// Código de país (sin +) con el que se completan los teléfonos de los clientes escritos sin
+  /// prefijo internacional: así el panel les puede escribir por wa.me. Ej: "57". Null = no completar.
+  phoneCountryCode        String?
   whatsappMessageTemplate String   @default("Hola! Quiero confirmar mi pedido {codigo}:\n{items}\nTotal: {total}")
   instagramUrl            String?
   address                 String?

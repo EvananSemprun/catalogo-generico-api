@@ -23,6 +23,8 @@ const PUBLIC_KEYS = [
   'locale',
   'logoUrl',
   'ogImageUrl',
+  // La web lo muestra junto al campo de teléfono del checkout ("+57"). No es un dato interno.
+  'phoneCountryCode',
   'radius',
   'requireCustomerData',
   'storeName',
