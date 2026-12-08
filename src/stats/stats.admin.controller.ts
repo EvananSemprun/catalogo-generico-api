@@ -6,7 +6,9 @@ import { StatsService } from './stats.service.js';
 import {
   CategorySales,
   CustomerStats,
+  InventoryValue,
   OrderFunnel,
+  ProfitSummary,
   StatsSummary,
   TimeseriesPoint,
   TopProduct,
@@ -47,6 +49,17 @@ export class StatsAdminController {
   @Get('funnel')
   funnel(@Query() query: StatsRangeQuery): Promise<OrderFunnel> {
     return this.stats.funnel(resolveRange(query.from, query.to));
+  }
+
+  @Get('profit')
+  profit(@Query() query: StatsRangeQuery): Promise<ProfitSummary> {
+    return this.stats.profit(resolveRange(query.from, query.to));
+  }
+
+  /** Foto del stock actual: no usa rango. */
+  @Get('inventory')
+  inventory(): Promise<InventoryValue> {
+    return this.stats.inventory();
   }
 
   @Get('customers')

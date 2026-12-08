@@ -27,6 +27,8 @@ export class AdminVariant {
   priceOverride: string | null;
   /** Precio efectivo: precio propio o, si no tiene, el precio base. */
   price: string;
+  /** Costo unitario (string decimal) o null si no se cargó. Solo admin. */
+  cost: string | null;
   stock: number;
   active: boolean;
 }

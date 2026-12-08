@@ -62,6 +62,13 @@ export class VariantInputDto {
   @Max(MAX_PRICE)
   priceOverride?: number | null;
 
+  @ApiPropertyOptional({ nullable: true, description: 'Costo unitario (solo admin). null = sin cargar' })
+  @IsOptional()
+  @IsNumber(PRICE_RULES)
+  @Min(0)
+  @Max(MAX_PRICE)
+  cost?: number | null;
+
   @ApiPropertyOptional() @IsOptionalNotNull() @IsInt() @Min(0) @Max(1_000_000)
   initialStock?: number;
 

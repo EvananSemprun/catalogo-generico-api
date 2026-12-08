@@ -14,6 +14,8 @@ interface ItemSeed {
   categoryName: string;
   variantLabel?: string;
   unitPrice: number;
+  /** Costo copiado al crear el pedido; omitido = la variante no tenía costo. */
+  unitCost?: number;
   quantity: number;
 }
 
@@ -51,6 +53,7 @@ describe('Estadísticas (admin)', () => {
             categoryName: item.categoryName,
             variantLabel: item.variantLabel ?? 'Único',
             unitPrice: item.unitPrice.toFixed(2),
+            unitCost: item.unitCost?.toFixed(2) ?? null,
             quantity: item.quantity,
             lineTotal: (item.unitPrice * item.quantity).toFixed(2),
           })),
@@ -79,7 +82,7 @@ describe('Estadísticas (admin)', () => {
       status: 'CONFIRMED',
       createdAt: '2026-03-02T15:00:00Z',
       confirmedAt: '2026-03-02T16:00:00Z',
-      items: [{ ...PLA, variantLabel: 'Rojo', unitPrice: 25, quantity: 2 }], // 50
+      items: [{ ...PLA, variantLabel: 'Rojo', unitPrice: 25, unitCost: 15, quantity: 2 }], // 50, costo 30
       customer: ['Ana', '+573001111111'],
     });
     await seed({
@@ -88,7 +91,7 @@ describe('Estadísticas (admin)', () => {
       confirmedAt: '2026-03-05T15:30:00Z',
       items: [
         { ...PLA, variantLabel: 'Azul', unitPrice: 25, quantity: 1 }, // 25
-        { ...AVIADOR, unitPrice: 105, quantity: 1 }, // 105
+        { ...AVIADOR, unitPrice: 105, unitCost: 60, quantity: 1 }, // 105, costo 60
       ],
       customer: ['Ana', '+573001111111'],
     });
@@ -101,7 +104,7 @@ describe('Estadísticas (admin)', () => {
       customer: ['Beto', '+573002222222'],
     });
     // En rango pero NO confirmados: no suman ingresos.
-    await seed({ status: 'PENDING', createdAt: '2026-03-06T15:00:00Z', items: [{ ...PLA, unitPrice: 999, quantity: 1 }] });
+    await seed({ status: 'PENDING', createdAt: '2026-03-06T15:00:00Z', items: [{ ...PLA, unitPrice: 999, unitCost: 1, quantity: 1 }] });
     await seed({ status: 'CANCELLED', createdAt: '2026-03-07T15:00:00Z', items: [{ ...PLA, unitPrice: 777, quantity: 1 }] });
     // Período anterior (mismo largo: 10 días antes).
     await seed({
@@ -117,7 +120,7 @@ describe('Estadísticas (admin)', () => {
   });
 
   it('todas las rutas exigen sesión', async () => {
-    for (const path of ['summary', 'timeseries', 'top-products', 'top-variants', 'by-category', 'funnel', 'customers']) {
+    for (const path of ['summary', 'timeseries', 'top-products', 'top-variants', 'by-category', 'funnel', 'customers', 'profit', 'inventory']) {
       await request(app.getHttpServer()).get(`/api/admin/stats/${path}`).expect(401);
     }
   });
@@ -175,6 +178,32 @@ describe('Estadísticas (admin)', () => {
     const { body } = await get(`customers?${RANGE}`).expect(200);
     expect(body[0]).toMatchObject({ customerPhone: '+573001111111', customerName: 'Ana', orders: 2, total: '180.00' });
     expect(body).toHaveLength(2);
+  });
+
+  it('ganancia: solo líneas confirmadas CON costo; las que no lo tienen se cuentan aparte', async () => {
+    const { body } = await get(`profit?${RANGE}`).expect(200);
+    // Con costo: PLA Rojo (50 − 30) y Aviador (105 − 60). Sin costo: PLA Azul y PETG.
+    // El pendiente (con costo) no cuenta.
+    expect(body).toEqual({ revenueWithCost: '155.00', costOfSales: '90.00', profit: '65.00', unitsWithoutCost: 2 });
+  });
+
+  it('ganancia sin ventas en el período: ceros, no null', async () => {
+    const { body } = await get('profit?from=2025-01-01T00:00:00Z&to=2025-01-10T00:00:00Z').expect(200);
+    expect(body).toEqual({ revenueWithCost: '0.00', costOfSales: '0.00', profit: '0.00', unitsWithoutCost: 0 });
+  });
+
+  it('valor del inventario a costo: stock de las variantes activas × costo', async () => {
+    const ids = await seedOrderCatalog(app);
+    // Rojo 5 u., Verde 100 u., Negro (desactivada) 5 u., Borrador 5 u., Oculto 5 u.
+    const setCost = (id: string, cost: string) => prisma.productVariant.update({ where: { id }, data: { cost } });
+    await setCost(ids.rojo, '10.00'); // 50
+    await setCost(ids.verde, '12.50'); // 1250
+    await setCost(ids.azul, '99.00'); // stock 0: no suma
+    await setCost(ids.negro, '99.00'); // desactivada: no cuenta
+    await setCost(ids.hiddenVariant, '2.00'); // categoría oculta: el stock existe igual → 10
+    // Borrador sin costo: 5 unidades que no se pueden valorizar.
+    const { body } = await get('inventory').expect(200);
+    expect(body).toEqual({ valueAtCost: '1310.00', unitsWithCost: 110, unitsWithoutCost: 5 });
   });
 
   it('sin rango usa los últimos 30 días (y una tienda sin ventas da ceros, no NaN)', async () => {

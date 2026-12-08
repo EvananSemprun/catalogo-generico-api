@@ -138,6 +138,31 @@ describe('Productos (admin)', () => {
   });
 
   describe('actualizar variantes', () => {
+    it('costo por variante: se crea, se cambia, omitido no se toca y null lo vacía', async () => {
+      const created = await create(
+        simpleProduct({ variants: [{ optionValues: [], initialStock: 10, cost: 12.5 }] }),
+      ).expect(201);
+      const id = created.body.variants[0].id;
+      expect(created.body.variants[0].cost).toBe('12.50');
+
+      const changed = await update(created.body.id, { variants: [{ id, optionValues: [], cost: 14 }] }).expect(200);
+      expect(changed.body.variants[0].cost).toBe('14.00');
+
+      const omitted = await update(created.body.id, { variants: [{ id, optionValues: [] }] }).expect(200);
+      expect(omitted.body.variants[0].cost).toBe('14.00');
+
+      const cleared = await update(created.body.id, { variants: [{ id, optionValues: [], cost: null }] }).expect(200);
+      expect(cleared.body.variants[0].cost).toBeNull();
+    });
+
+    it.each([
+      ['negativo', -1],
+      ['con 3 decimales', 1.234],
+      ['como texto', '10'],
+    ])('costo %s → 400', async (_label, cost) => {
+      await create(simpleProduct({ variants: [{ optionValues: [], cost }] })).expect(400);
+    });
+
     it('initialStock en una variante EXISTENTE se ignora: el stock solo cambia por pedidos o ajustes', async () => {
       const { body } = await create(simpleProduct()).expect(201);
       const variant = body.variants[0];

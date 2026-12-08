@@ -46,6 +46,27 @@ export class OrderFunnel {
   confirmationRate: number;
 }
 
+/**
+ * Ganancia del período sobre las líneas confirmadas que tienen costo (copiado al crear el pedido).
+ * El precio de los adicionales entra en los ingresos y no tiene costo: cuenta como ganancia.
+ */
+export class ProfitSummary {
+  /** Ingresos de las líneas con costo (incluye sus adicionales). */
+  revenueWithCost: string;
+  costOfSales: string;
+  profit: string;
+  /** Unidades vendidas sin costo cargado: no entran en el cálculo. */
+  unitsWithoutCost: number;
+}
+
+/** Valor del stock actual de las variantes activas, a costo. No depende del rango. */
+export class InventoryValue {
+  valueAtCost: string;
+  unitsWithCost: number;
+  /** Unidades en stock de variantes sin costo cargado: no se pueden valorizar. */
+  unitsWithoutCost: number;
+}
+
 export class CustomerStats {
   customerPhone: string;
   customerName: string | null;

@@ -10,6 +10,7 @@ export interface VariantInput {
   optionValues: string[];
   sku?: string | null;
   priceOverride?: number | null;
+  cost?: number | null;
   initialStock?: number;
   active?: boolean;
 }
@@ -22,6 +23,7 @@ export interface VariantUpdate {
   /** undefined = no tocar; null = vaciar. */
   sku?: string | null;
   priceOverride?: number | null;
+  cost?: number | null;
 }
 
 export interface VariantCreate {
@@ -30,6 +32,7 @@ export interface VariantCreate {
   active: boolean;
   sku: string | null;
   priceOverride: number | null;
+  cost: number | null;
   initialStock: number;
 }
 
@@ -92,6 +95,7 @@ export function planVariantChanges(
         active: input.active ?? true,
         sku: input.sku ?? null,
         priceOverride: input.priceOverride ?? null,
+        cost: input.cost ?? null,
         initialStock: input.initialStock ?? 0,
       });
     }
@@ -119,5 +123,6 @@ function toUpdate(id: string, input: VariantInput): VariantUpdate {
     active: input.active ?? true,
     sku: input.sku,
     priceOverride: input.priceOverride,
+    cost: input.cost,
   };
 }

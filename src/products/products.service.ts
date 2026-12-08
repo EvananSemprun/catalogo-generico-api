@@ -233,6 +233,7 @@ export class ProductsService {
           active: update.active,
           sku: update.sku,
           priceOverride: update.priceOverride,
+          cost: update.cost,
         },
       });
     }
@@ -251,6 +252,7 @@ export class ProductsService {
           active: create.active,
           sku: create.sku,
           priceOverride: create.priceOverride,
+          cost: create.cost,
           stock: create.initialStock,
         },
       });

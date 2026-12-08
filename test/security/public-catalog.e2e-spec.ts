@@ -7,9 +7,20 @@ import { createTestApp } from '../utils/test-app.js';
 
 /**
  * Seguridad #11: el catálogo público nunca expone inventario ni datos internos, y nunca
- * muestra lo que el admin despublicó.
+ * muestra lo que el admin despublicó. El costo de las variantes (Fase 7) tampoco sale nunca.
  */
-const FORBIDDEN_KEYS = ['stock', 'sku', 'storageKey', 'thumbStorageKey', 'optionKey', 'clientIp'];
+const FORBIDDEN_KEYS = [
+  'stock',
+  'sku',
+  'storageKey',
+  'thumbStorageKey',
+  'optionKey',
+  'clientIp',
+  'cost',
+  'unitCost',
+];
+/** Costo con un valor inconfundible: si aparece en cualquier parte de la respuesta, se filtró. */
+const SECRET_COST = '4321.09';
 
 describe('Catálogo público', () => {
   let app: NestExpressApplication;
@@ -44,6 +55,7 @@ describe('Catálogo público', () => {
             stock: v.stock,
             sku: 'SKU-SECRETO',
             priceOverride: v.price,
+            cost: SECRET_COST,
             active: v.active ?? true,
           })),
         },
@@ -61,6 +73,7 @@ describe('Catálogo público', () => {
     const json = JSON.stringify(body);
     for (const key of FORBIDDEN_KEYS) expect(json).not.toContain(`"${key}"`);
     expect(json).not.toContain('SKU-SECRETO');
+    expect(json).not.toContain(SECRET_COST);
   };
 
   beforeAll(async () => {

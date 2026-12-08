@@ -2052,6 +2052,88 @@
         ]
       }
     },
+    "/api/admin/stats/profit": {
+      "get": {
+        "operationId": "StatsAdminController_profit",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Desde (ISO 8601). Por defecto: 30 días antes de \"hasta\".",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Hasta (ISO 8601, exclusivo). Por defecto: ahora.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "admin: estadísticas"
+        ]
+      }
+    },
+    "/api/admin/stats/inventory": {
+      "get": {
+        "operationId": "StatsAdminController_inventory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryValue"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Foto del stock actual: no usa rango.",
+        "tags": [
+          "admin: estadísticas"
+        ]
+      }
+    },
     "/api/admin/stats/customers": {
       "get": {
         "operationId": "StatsAdminController_customers",
@@ -3284,6 +3366,11 @@
             "type": "string",
             "description": "Precio efectivo: precio propio o, si no tiene, el precio base."
           },
+          "cost": {
+            "type": "string",
+            "nullable": true,
+            "description": "Costo unitario (string decimal) o null si no se cargó. Solo admin."
+          },
           "stock": {
             "type": "number"
           },
@@ -3298,6 +3385,7 @@
           "sku",
           "priceOverride",
           "price",
+          "cost",
           "stock",
           "active"
         ]
@@ -3441,6 +3529,13 @@
             "minimum": 0,
             "maximum": 9999999999,
             "description": "null = usa el precio base"
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9999999999,
+            "description": "Costo unitario (solo admin). null = sin cargar"
           },
           "initialStock": {
             "type": "number",
@@ -4565,6 +4660,51 @@
           "cancelled",
           "pending",
           "confirmationRate"
+        ]
+      },
+      "ProfitSummary": {
+        "type": "object",
+        "properties": {
+          "revenueWithCost": {
+            "type": "string",
+            "description": "Ingresos de las líneas con costo (incluye sus adicionales)."
+          },
+          "costOfSales": {
+            "type": "string"
+          },
+          "profit": {
+            "type": "string"
+          },
+          "unitsWithoutCost": {
+            "type": "number",
+            "description": "Unidades vendidas sin costo cargado: no entran en el cálculo."
+          }
+        },
+        "required": [
+          "revenueWithCost",
+          "costOfSales",
+          "profit",
+          "unitsWithoutCost"
+        ]
+      },
+      "InventoryValue": {
+        "type": "object",
+        "properties": {
+          "valueAtCost": {
+            "type": "string"
+          },
+          "unitsWithCost": {
+            "type": "number"
+          },
+          "unitsWithoutCost": {
+            "type": "number",
+            "description": "Unidades en stock de variantes sin costo cargado: no se pueden valorizar."
+          }
+        },
+        "required": [
+          "valueAtCost",
+          "unitsWithCost",
+          "unitsWithoutCost"
         ]
       },
       "CustomerStats": {

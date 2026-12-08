@@ -80,6 +80,8 @@ Entrar a `https://<dominio>/admin` con el usuario del seed:
 5. **Usuarios**: crear el usuario del cliente y **cambiar/desactivar** el del seed.
 6. **Categorías** → **Adicionales** (opcional: opciones con precio que se suman al producto) →
    **Productos** (con variantes, imágenes y sus adicionales) → **Banners** (opcional).
+   Si el dueño quiere ver ganancia y valor del inventario, carga el **costo** de cada variante en
+   el editor (opcional; el cliente final nunca lo ve). Sin costos, el Inicio no muestra ese panel.
 
 ## 6. Prueba de fuego (5 min)
 

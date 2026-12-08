@@ -129,7 +129,7 @@ No se puede borrar una categoría con productos: se desactiva o se reasignan.
 **ProductImage** — `productId`, `url`, `thumbUrl`, `storageKey`, `thumbStorageKey`, `sortOrder`, `alt?`.
 
 **ProductVariant** — `productId`, `optionValues: String[]` (misma longitud que `optionNames`),
-`sku?`, `priceOverride?`, `stock` (int ≥ 0), `active`.
+`sku?`, `priceOverride?`, `cost?` (v1.1, solo admin: nunca sale por la API pública), `stock` (int ≥ 0), `active`.
 - **Todo producto tiene ≥ 1 variante.** Producto simple = una variante con `optionValues: []`.
   El stock vive SIEMPRE en la variante → una sola lógica para stock, carrito y estadísticas.
 - Precio efectivo = `priceOverride ?? product.basePrice`.
@@ -147,7 +147,8 @@ Desde v1.1, copia de la segunda moneda al crearse: `secondaryCurrencyName?`, `se
 `secondaryTotal?` (`Decimal(24,2)`): un pedido viejo no cambia si después cambia la tasa.
 
 **OrderItem** — `orderId`, `variantId` (nullable on delete: set null), y **snapshots**:
-`productId`, `productName`, `categoryName`, `variantLabel`, `unitPrice`, `quantity`, `lineTotal`.
+`productId`, `productName`, `categoryName`, `variantLabel`, `unitPrice`, `quantity`, `lineTotal`,
+y desde v1.1 `unitCost?` (copia del costo de la variante al crear el pedido; null si no tenía).
 Los snapshots hacen que las estadísticas históricas no cambien al editar o borrar productos.
 
 **Addon** (v1.1) — `name`, `price` (`Decimal(12,2)`, `CHECK price >= 0`), `active`, `sortOrder`.
@@ -253,6 +254,12 @@ Queries SQL sobre pedidos `CONFIRMED` (por `confirmedAt`), sin tablas de agregad
 - Embudo: creados vs confirmados vs cancelados (% de confirmación).
 - Stock bajo: variantes activas con `stock <= lowStockThreshold`.
 - Clientes recurrentes por teléfono (solo si hay datos de cliente).
+- (v1.1) Ganancia del período (`/admin/stats/profit`): ingresos − `unitCost × quantity` de las
+  líneas confirmadas CON costo; las unidades sin costo se informan aparte. El precio de los
+  adicionales entra en los ingresos y no tiene costo.
+- (v1.1) Inventario a costo (`/admin/stats/inventory`, sin rango): `stock × cost` de las variantes
+  activas (publicadas o no); las unidades sin costo se informan aparte. El panel solo aparece si la
+  tienda cargó algún costo.
 
 Fuera de alcance: analítica de visitas/vistas de producto.
 
@@ -302,7 +309,7 @@ Cada test **ejecuta el ataque** contra el controller/pipe real. Lista en `.githo
 | 8 | Dos pedidos concurrentes que juntos exceden el stock | Solo uno confirma; stock nunca negativo |
 | 9 | Cancelar dos veces un pedido confirmado | Stock devuelto una sola vez |
 | 10 | Subir `.html`/`.svg`/ejecutable renombrado a `.jpg`; archivo > 8 MB | 400 |
-| 11 | `GET /public/products*` | La respuesta no contiene `stock` ni `sku` |
+| 11 | `GET /public/products*` | La respuesta no contiene `stock`, `sku` ni el costo (`cost`/`unitCost`, v1.1) |
 | 12 | `GET /public/settings` | No contiene límites internos ni nada de `AdminUser` |
 | 13 | Login: 6º intento fallido | 429 |
 | 14 | Rate limit de pedidos usa `cf-connecting-ip`, no la IP del socket | Dos IPs reales distintas detrás del mismo proxy no comparten cupo |
@@ -314,6 +321,7 @@ Cada test **ejecuta el ataque** contra el controller/pipe real. Lista en `.githo
 | 20 | Partir la cantidad de una variante en líneas con distintos adicionales | Topes y stock por la suma: 400 |
 | 21 | Precio del adicional en el body | 400; el precio guardado es el del servidor |
 | 22 | `addonIds` con forma inválida (no array, > 10, no string) | 400 |
+| 23 | `cost`/`unitCost` en un ítem de `POST /public/orders` | 400; el costo guardado es copia del de la variante y no sale en la respuesta |
 
 Hooks versionados (`.githooks/`): pre-commit = guard de `.env`/secretos; pre-push = suite de seguridad.
 `.env` nunca versionado; `.env.example` sí.

@@ -45,6 +45,7 @@ export function toAdminProduct(product: ProductWithRelations): AdminProduct {
       sku: variant.sku,
       priceOverride: variant.priceOverride ? money(variant.priceOverride) : null,
       price: money(variant.priceOverride ?? product.basePrice),
+      cost: variant.cost ? money(variant.cost) : null,
       stock: variant.stock,
       active: variant.active,
     })),

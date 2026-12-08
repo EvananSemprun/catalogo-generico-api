@@ -125,6 +125,8 @@ export class OrdersService {
         categoryName: variant.product.category.name,
         variantLabel: buildVariantLabel(variant.optionValues),
         unitPrice,
+        // Copia del costo (solo para las estadísticas del admin; nunca sale en la respuesta).
+        unitCost: variant.cost,
         quantity: item.quantity,
         lineTotal: unitPrice.mul(item.quantity),
         addons,

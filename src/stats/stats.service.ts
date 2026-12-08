@@ -8,8 +8,10 @@ import { localDays, previousRange, type DateRange } from './stats-range.js';
 import type {
   CategorySales,
   CustomerStats,
+  InventoryValue,
   OrderFunnel,
   PeriodSummary,
+  ProfitSummary,
   StatsSummary,
   TimeseriesPoint,
   TopProduct,
@@ -153,6 +155,46 @@ export class StatsService {
       ORDER BY total DESC, orders DESC, "customerPhone"
       LIMIT ${limit}`);
     return rows.map((row) => ({ ...row, total: money(row.total) }));
+  }
+
+  /** Ganancia del período: solo líneas confirmadas con `unitCost`. */
+  async profit(range: DateRange): Promise<ProfitSummary> {
+    const [row] = await this.query<{ revenue: Prisma.Decimal; cost: Prisma.Decimal; unitsWithoutCost: number }>(
+      Prisma.sql`
+        SELECT COALESCE(SUM(oi."lineTotal") FILTER (WHERE oi."unitCost" IS NOT NULL), 0) AS revenue,
+               COALESCE(SUM(oi."unitCost" * oi."quantity"), 0) AS cost,
+               COALESCE(SUM(oi."quantity") FILTER (WHERE oi."unitCost" IS NULL), 0)::int AS "unitsWithoutCost"
+        FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
+        WHERE ${this.confirmedIn(range)}`,
+    );
+    const revenue = new Prisma.Decimal(row.revenue);
+    const cost = new Prisma.Decimal(row.cost);
+    return {
+      revenueWithCost: money(revenue),
+      costOfSales: money(cost),
+      profit: money(revenue.sub(cost)),
+      unitsWithoutCost: row.unitsWithoutCost,
+    };
+  }
+
+  /**
+   * Valor del stock actual a costo. Cuenta las variantes ACTIVAS (igual que el stock total del
+   * listado de productos), estén o no publicadas: el inventario existe aunque no se venda.
+   */
+  async inventory(): Promise<InventoryValue> {
+    const [row] = await this.query<{ value: Prisma.Decimal; unitsWithCost: number; unitsWithoutCost: number }>(
+      Prisma.sql`
+        SELECT COALESCE(SUM(v."cost" * v."stock"), 0) AS value,
+               COALESCE(SUM(v."stock") FILTER (WHERE v."cost" IS NOT NULL), 0)::int AS "unitsWithCost",
+               COALESCE(SUM(v."stock") FILTER (WHERE v."cost" IS NULL), 0)::int AS "unitsWithoutCost"
+        FROM "ProductVariant" v
+        WHERE v."active" = true AND v."stock" > 0`,
+    );
+    return {
+      valueAtCost: money(new Prisma.Decimal(row.value)),
+      unitsWithCost: row.unitsWithCost,
+      unitsWithoutCost: row.unitsWithoutCost,
+    };
   }
 
   private async periodSummary(range: DateRange): Promise<PeriodSummary> {

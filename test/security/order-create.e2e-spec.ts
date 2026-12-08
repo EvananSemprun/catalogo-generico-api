@@ -43,6 +43,36 @@ describe('POST /api/public/orders', () => {
     await app.close();
   });
 
+  describe('costo por variante: lo fija el servidor y nunca sale al público', () => {
+    it.each([
+      ['unitCost en el ítem', { unitCost: 0 }],
+      ['cost en el ítem', { cost: 0 }],
+    ])('%s → 400 y no se crea nada', async (_label, extra) => {
+      await order([{ variantId: ids.rojo, quantity: 1, ...extra }]).expect(400);
+      expect(await prisma.order.count()).toBe(0);
+    });
+
+    it('la línea guarda una copia del costo de la variante (null si no tiene) y la respuesta no lo trae', async () => {
+      await prisma.productVariant.update({ where: { id: ids.rojo }, data: { cost: '4321.09' } });
+      const res = await order([
+        { variantId: ids.rojo, quantity: 2 },
+        { variantId: ids.verde, quantity: 1 },
+      ]).expect(201);
+      expect(JSON.stringify(res.body)).not.toMatch(/cost|4321/i);
+      expect(decodeURIComponent(res.body.whatsappUrl)).not.toContain('4321');
+
+      const items = await prisma.orderItem.findMany();
+      const byVariant = new Map(items.map((item) => [item.variantId, item.unitCost?.toFixed(2) ?? null]));
+      expect(byVariant.get(ids.rojo)).toBe('4321.09');
+      expect(byVariant.get(ids.verde)).toBeNull();
+
+      // Cambiar el costo después no altera el pedido ya hecho.
+      await prisma.productVariant.update({ where: { id: ids.rojo }, data: { cost: '1.00' } });
+      const again = await prisma.orderItem.findFirstOrThrow({ where: { variantId: ids.rojo } });
+      expect(again.unitCost?.toFixed(2)).toBe('4321.09');
+    });
+  });
+
   describe('#1 precio, total y estado los decide el servidor', () => {
     it('un precio en el ítem → 400', async () => {
       await order([{ variantId: ids.rojo, quantity: 1, unitPrice: 0.01 }]).expect(400);
