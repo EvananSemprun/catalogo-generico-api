@@ -621,6 +621,176 @@
         ]
       }
     },
+    "/api/admin/addons": {
+      "get": {
+        "operationId": "AddonsAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AddonWithCount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "admin: adicionales"
+        ]
+      },
+      "post": {
+        "operationId": "AddonsAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAddonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddonView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "admin: adicionales"
+        ]
+      }
+    },
+    "/api/admin/addons/reorder": {
+      "patch": {
+        "operationId": "AddonsAdminController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "admin: adicionales"
+        ]
+      }
+    },
+    "/api/admin/addons/{id}": {
+      "patch": {
+        "operationId": "AddonsAdminController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAddonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddonView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "admin: adicionales"
+        ]
+      },
+      "delete": {
+        "operationId": "AddonsAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "admin: adicionales"
+        ]
+      }
+    },
     "/api/admin/products": {
       "get": {
         "operationId": "ProductsAdminController_list",
@@ -2370,6 +2540,10 @@
             "nullable": true,
             "description": "Cuándo cambió la tasa por última vez (lo fija el servidor)."
           },
+          "addonsLabel": {
+            "type": "string",
+            "description": "Rótulo que ve el comprador sobre el selector de adicionales (\"Filtros\", \"Extras\")."
+          },
           "locale": {
             "type": "string"
           },
@@ -2406,6 +2580,7 @@
           "secondaryCurrencyRate",
           "secondaryCurrencyDecimals",
           "secondaryRateUpdatedAt",
+          "addonsLabel",
           "locale",
           "requireCustomerData"
         ]
@@ -2521,6 +2696,11 @@
               2
             ]
           },
+          "addonsLabel": {
+            "type": "string",
+            "example": "Filtros",
+            "description": "Rótulo del selector de adicionales"
+          },
           "locale": {
             "type": "string",
             "example": "es-CO"
@@ -2629,6 +2809,10 @@
             "nullable": true,
             "description": "Cuándo cambió la tasa por última vez (lo fija el servidor)."
           },
+          "addonsLabel": {
+            "type": "string",
+            "description": "Rótulo que ve el comprador sobre el selector de adicionales (\"Filtros\", \"Extras\")."
+          },
           "locale": {
             "type": "string"
           },
@@ -2658,6 +2842,7 @@
           "secondaryCurrencyRate",
           "secondaryCurrencyDecimals",
           "secondaryRateUpdatedAt",
+          "addonsLabel",
           "locale",
           "requireCustomerData"
         ]
@@ -2808,6 +2993,130 @@
           "imageUrl": {
             "type": "string",
             "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AddonWithCount": {
+        "type": "object",
+        "properties": {
+          "productCount": {
+            "type": "number",
+            "description": "Productos que lo tienen asignado."
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "description": "String con 2 decimales (ej: \"12.50\"), como todo precio de la API."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "productCount",
+          "id",
+          "name",
+          "price",
+          "active",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateAddonDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "Antirreflejo"
+          },
+          "price": {
+            "type": "number",
+            "description": "Se suma al precio de la variante. Mismas reglas que los precios de productos.",
+            "minimum": 0,
+            "maximum": 9999999999,
+            "example": 12.5
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ]
+      },
+      "AddonView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "description": "String con 2 decimales (ej: \"12.50\"), como todo precio de la API."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price",
+          "active",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateAddonDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999
           },
           "active": {
             "type": "boolean"

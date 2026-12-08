@@ -67,6 +67,8 @@ model StoreSettings {
   secondaryCurrencyDecimals Int       @default(2)
   /// La fija el SERVIDOR cuando cambia la tasa. Nunca viene del cliente.
   secondaryRateUpdatedAt    DateTime?
+  /// Rótulo que ve el comprador sobre el selector de adicionales. Ej: "Filtros", "Extras".
+  addonsLabel               String    @default("Adicionales")
   /// Locale BCP 47 para formatear números/dinero (separadores). Ej: es-CO, es-VE, es-MX
   locale                    String    @default("es-CO")
   /// Zona IANA: las estadísticas agrupan por día en esta zona.
@@ -110,6 +112,7 @@ model Product {
   updatedAt   DateTime         @updatedAt
   images      ProductImage[]
   variants    ProductVariant[]
+  addons      ProductAddon[]
 
   @@index([categoryId, active])
 }
@@ -199,8 +202,45 @@ model OrderItem {
   unitPrice    Decimal         @db.Decimal(12, 2)
   quantity     Int
   lineTotal    Decimal         @db.Decimal(12, 2)
+  addons       OrderItemAddon[]
 
   @@index([orderId])
+}
+
+/// Opción con precio que se suma a una variante (en lentes: un filtro). Sin stock.
+model Addon {
+  id         String           @id @default(cuid())
+  name       String
+  price      Decimal          @db.Decimal(12, 2)
+  active     Boolean          @default(true)
+  sortOrder  Int              @default(0)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  products   ProductAddon[]
+  orderItems OrderItemAddon[]
+}
+
+model ProductAddon {
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addonId   String
+  addon     Addon   @relation(fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@id([productId, addonId])
+  @@index([addonId])
+}
+
+model OrderItemAddon {
+  id          String    @id @default(cuid())
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  addonId     String?
+  addon       Addon?    @relation(fields: [addonId], references: [id], onDelete: SetNull)
+  /// Snapshots: la historia no cambia al renombrar o cambiar el precio del adicional.
+  name        String
+  price       Decimal   @db.Decimal(12, 2)
+
+  @@index([orderItemId])
 }
 
 model StockMovement {

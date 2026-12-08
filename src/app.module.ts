@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, minutes } from '@nestjs/throttler';
+import { AddonsModule } from './addons/addons.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtCookieGuard } from './auth/jwt-cookie.guard.js';
 import { BannersModule } from './banners/banners.module.js';
@@ -33,6 +34,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     SettingsModule,
     CategoriesModule,
+    AddonsModule,
     ProductsModule,
     BannersModule,
     PublicCatalogModule,

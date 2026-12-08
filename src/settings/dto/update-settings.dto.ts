@@ -21,6 +21,7 @@ import {
   COUNTRY_CALLING_CODE,
   E164_PHONE,
   FONT_FAMILIES,
+  ADDONS_LABEL,
   HEX_COLOR,
   INSTAGRAM_URL,
   RADII,
@@ -122,6 +123,12 @@ export class UpdateSettingsDto {
 
   @ApiPropertyOptional({ enum: [0, 2] }) @IsOptionalNotNull() @IsIn([0, 2])
   secondaryCurrencyDecimals?: number;
+
+  @ApiPropertyOptional({ example: 'Filtros', description: 'Rótulo del selector de adicionales' })
+  @IsOptionalNotNull()
+  @IsString()
+  @Matches(ADDONS_LABEL, { message: 'El rótulo de los adicionales va de 1 a 20 caracteres, sin saltos de línea' })
+  addonsLabel?: string;
 
   // secondaryRateUpdatedAt NO está acá a propósito: lo fija el servidor (forbidNonWhitelisted
   // rechaza el campo si un cliente lo manda).

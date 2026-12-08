@@ -25,6 +25,8 @@ export class PublicSettings {
   secondaryCurrencyDecimals: number;
   /** Cuándo cambió la tasa por última vez (lo fija el servidor). */
   secondaryRateUpdatedAt: Date | null;
+  /** Rótulo que ve el comprador sobre el selector de adicionales ("Filtros", "Extras"). */
+  addonsLabel: string;
   locale: string;
   requireCustomerData: boolean;
 }

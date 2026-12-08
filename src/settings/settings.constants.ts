@@ -17,4 +17,6 @@ export const COUNTRY_CALLING_CODE = /^[1-9][0-9]{0,2}$/;
 export const SECONDARY_RATE = /^(?!0+(\.0+)?$)[0-9]{1,12}(\.[0-9]{1,6})?$/;
 /** Nombre corto de la segunda moneda ("Bs", "USD"): sin caracteres de control (saltos de línea). */
 export const SECONDARY_CURRENCY_NAME = /^[^\p{Cc}]{1,12}$/u;
+/** Rótulo del selector de adicionales: 1-20 caracteres, alguno visible, sin saltos de línea. */
+export const ADDONS_LABEL = /^(?=.*\S)[^\p{Cc}]{1,20}$/u;
 export const INSTAGRAM_URL = /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/;

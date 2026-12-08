@@ -32,6 +32,7 @@ export function toPublicSettings(settings: StoreSettings): PublicSettings {
     secondaryCurrencyRate: rateToString(settings),
     secondaryCurrencyDecimals: settings.secondaryCurrencyDecimals,
     secondaryRateUpdatedAt: settings.secondaryRateUpdatedAt,
+    addonsLabel: settings.addonsLabel,
     locale: settings.locale,
     requireCustomerData: settings.requireCustomerData,
   };

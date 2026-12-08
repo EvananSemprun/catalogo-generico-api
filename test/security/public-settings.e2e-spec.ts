@@ -9,6 +9,8 @@ import { createTestApp } from '../utils/test-app.js';
  * falla porque agregaste un campo, decidí a conciencia si es público.
  */
 const PUBLIC_KEYS = [
+  // Rótulo del selector de adicionales en la ficha ("Filtros", "Extras").
+  'addonsLabel',
   'address',
   'colorAccent',
   'colorBackground',

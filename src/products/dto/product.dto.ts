@@ -17,12 +17,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { SLUG_MESSAGE, SLUG_PATTERN } from '../../common/validation/slug.js';
+import { MAX_PRICE, PRICE_RULES } from '../../common/validation/price.js';
 import { IsOptionalNotNull } from '../../common/validation/validators.js';
 import { MAX_OPTION_NAMES, MAX_VARIANTS } from '../variants/validate-variants.js';
 
-const MAX_PRICE = 9_999_999_999;
 const MAX_ATTRIBUTES = 20;
-const PRICE_RULES = { maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false };
 
 /** Un par de la ficha técnica: "Material: PLA". */
 export class AttributeDto {
