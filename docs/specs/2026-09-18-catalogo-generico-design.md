@@ -43,7 +43,7 @@ lógica de un rubro específico (nada de `if (rubro === 'lentes')`).
 | Datos del visitante | Nombre + teléfono por defecto; **setting** para permitir pedido anónimo | Pedido del dueño |
 | Stock público | Solo Disponible / Agotado | No exponer inventario |
 | Descuento de stock | Al **confirmar** el admin, no al crear el pedido | El endpoint de pedido es público: si reservara stock, cualquiera lo vacía con pedidos falsos |
-| Moneda | Una sola por tienda, configurable (código, símbolo, decimales) | Suficiente para el alcance |
+| Moneda | Una sola moneda de cobro por tienda, configurable (código, símbolo, decimales). Desde v1.1: segunda moneda **solo de presentación** (nombre + tasa manual) | Tiendas que cobran en una moneda y sus clientes piensan en otra (ej. VES/USD) |
 | UI | Tailwind + shadcn/ui; Magic UI con moderación | Convención global; shadcn usa variables CSS → theming por config |
 
 ## 3. Estructura de carpetas
@@ -115,6 +115,8 @@ Dinero: `Decimal(12,2)`. IDs: `cuid`. Todas las tablas con `createdAt`/`updatedA
 - Contacto: `whatsappNumber` (E.164), `whatsappMessageTemplate`, `instagramUrl?`, `address?`
 - Moneda y región: `currencyCode`, `currencySymbol`, `currencyDecimals` (0 o 2), `locale` (BCP 47, separadores de miles/decimales), `timezone` (IANA; las estadísticas agrupan por día en esta zona)
 - Pedidos: `requireCustomerData` (default `true`), `maxItemsPerOrder` (default 30), `maxQtyPerItem` (default 50), `lowStockThreshold` (default 3)
+- Segunda moneda (v1.1, solo presentación): `secondaryCurrencyName?`, `secondaryCurrencyRate?` (`Decimal(18,6)`), `secondaryCurrencyDecimals` (0 o 2), `secondaryRateUpdatedAt?` (lo fija el servidor al cambiar la tasa; nunca viene del cliente). Encendida = nombre y tasa cargados.
+- Adicionales (v1.1): `addonsLabel` (default `"Adicionales"`; cómo los ve el cliente: "Filtros", "Extras"...)
 
 **Category** — `name`, `slug` (único), `description?`, `imageUrl?`, `sortOrder`, `active`.
 Un solo nivel (sin subcategorías: YAGNI; `parentId` se agrega en un clon si hace falta).
@@ -141,10 +143,20 @@ No se puede borrar una categoría con productos: se desactiva o se reasignan.
 **Order** — `code` (corto, legible, único, ej. `A7K-2M9`), `status`
 (`PENDING | CONFIRMED | CANCELLED`), `customerName?`, `customerPhone?`, `total`,
 `confirmedAt?`, `cancelledAt?`, `clientIp` (para rate limit/abuso; no se muestra).
+Desde v1.1, copia de la segunda moneda al crearse: `secondaryCurrencyName?`, `secondaryRate?`,
+`secondaryTotal?` (`Decimal(24,2)`): un pedido viejo no cambia si después cambia la tasa.
 
 **OrderItem** — `orderId`, `variantId` (nullable on delete: set null), y **snapshots**:
 `productId`, `productName`, `categoryName`, `variantLabel`, `unitPrice`, `quantity`, `lineTotal`.
 Los snapshots hacen que las estadísticas históricas no cambien al editar o borrar productos.
+
+**Addon** (v1.1) — `name`, `price` (`Decimal(12,2)`, `CHECK price >= 0`), `active`, `sortOrder`.
+Opción con precio que se suma a una variante; sin stock propio. Con pedidos no se borra: se desactiva.
+
+**ProductAddon** — (`productId`, `addonId`) clave compuesta; borrado en cascada. Qué adicionales ofrece cada producto.
+
+**OrderItemAddon** — `orderItemId`, `addonId?` (set null), snapshots `name` y `price`. El precio
+del adicional ya está sumado en el `unitPrice` de la línea.
 
 **StockMovement** — `variantId`, `delta`, `reason`
 (`ORDER_CONFIRMED | ORDER_REVERTED | MANUAL_ADJUST | INITIAL`), `orderId?`, `adminUserId?`, `note?`.
@@ -163,13 +175,14 @@ contra una lista explícita: abrir una ruta nueva obliga a tocar ese test a conc
 | GET | `/api/public/banners` | Activos, ordenados |
 | GET | `/api/public/categories` | Activas con ≥ 1 producto activo |
 | GET | `/api/public/products` | Paginado; filtros `category`, `q`, `sort`; devuelve `available: boolean`, **nunca `stock`** |
-| GET | `/api/public/products/:slug` | Variantes con `available: boolean` y precio efectivo, sin `stock` |
+| GET | `/api/public/products/:slug` | Variantes con `available: boolean` y precio efectivo, sin `stock`; `addons` (activos y asignados, en orden: `{ id, name, price }`) |
 | POST | `/api/public/orders` | Ver §6. Rate limit por IP real |
 | GET | `/api/health` | Incluye ping a BD |
 
 ### Admin
 `POST /api/auth/login` (rate limit), `POST /api/auth/logout`, `GET /api/auth/me`;
-CRUD de `categories`, `products` (con variantes anidadas), `banners`;
+CRUD de `categories`, `products` (con variantes anidadas y `addonIds`), `banners`, `addons`
+(`GET|POST /api/admin/addons`, `PATCH /reorder`, `PATCH|DELETE /:id`; borrar con pedidos → 409);
 `POST /api/admin/images` (multipart), `DELETE /api/admin/images/:id`;
 `GET /api/admin/orders` (filtros estado/fecha/búsqueda), `GET /:id`,
 `POST /:id/confirm`, `POST /:id/cancel`;
@@ -178,15 +191,21 @@ CRUD de `categories`, `products` (con variantes anidadas), `banners`;
 
 ## 6. Flujo del pedido
 
-1. **Carrito** en el navegador (`localStorage`): `[{ variantId, quantity }]`.
-2. **Checkout:** `POST /api/public/orders` con `{ items, customerName?, customerPhone? }`.
+1. **Carrito** en el navegador (`localStorage`): `[{ variantId, addonIds, quantity }]`. Una
+   **línea** es variante + conjunto de adicionales (v1.1).
+2. **Checkout:** `POST /api/public/orders` con `{ items, customerName?, customerPhone? }`; cada
+   ítem `{ variantId, quantity, addonIds? }` (máx. 10 adicionales, sin repetidos; solo ids).
    El DTO **no tiene** `price`, `total`, `status` ni texto libre. `forbidNonWhitelisted` rechaza extras.
 3. **Backend:**
    - Si `requireCustomerData`, exige nombre y teléfono válidos (validación en servidor).
-   - Aplica `maxItemsPerOrder` y `maxQtyPerItem`. Rechaza `variantId` repetidos en `items`
-     (si no, se saltaría `maxQtyPerItem` partiendo la cantidad en varias líneas).
-   - Carga variantes; rechaza inactivas, de productos inactivos, o con `quantity > stock`.
-   - Calcula precios y total del lado del servidor; guarda snapshots.
+   - `maxItemsPerOrder` cuenta líneas. Rechaza dos líneas con la misma variante y el mismo
+     conjunto de adicionales. `maxQtyPerItem` y el stock se validan con la **suma por variante**
+     (si no, se saltaría el tope partiendo la cantidad en varias líneas).
+   - Carga variantes; rechaza inactivas, de productos inactivos, o con suma `> stock`.
+   - Adicional inexistente, inactivo o no asignado al producto → el mismo 400 (no revela cuál existe).
+   - Calcula precios y total del lado del servidor (precio unitario = variante + adicionales);
+     guarda snapshots, también de cada adicional. Si la segunda moneda está encendida, guarda la
+     tasa y el total convertido (`Prisma.Decimal`, half-up, **un solo redondeo** sobre el total).
    - Crea `Order` en `PENDING`. **No toca stock.**
    - Arma el mensaje de WhatsApp desde `whatsappMessageTemplate` (código, ítems, total) y
      devuelve `{ code, whatsappUrl }` (`https://wa.me/<numero>?text=...`).
@@ -195,7 +214,8 @@ CRUD de `categories`, `products` (con variantes anidadas), `banners`;
    `UPDATE ProductVariant SET stock = stock - :qty WHERE id = :id AND stock >= :qty`.
    Si alguna fila no se actualiza → rollback y error claro ("sin stock suficiente de X").
    Cambio de estado con guarda: `UPDATE Order SET status='CONFIRMED' WHERE id=:id AND status='PENDING'`
-   → confirmar dos veces **no** descuenta dos veces. Registra `StockMovement`.
+   → confirmar dos veces **no** descuenta dos veces. Registra `StockMovement`. Las líneas se
+   agrupan por variante: un descuento y un movimiento por variante.
 6. **Cancelar:** `PENDING → CANCELLED` sin tocar stock; `CONFIRMED → CANCELLED` devuelve
    stock (`ORDER_REVERTED`), también con guarda de estado.
 
@@ -239,12 +259,13 @@ Fuera de alcance: analítica de visitas/vistas de producto.
 
 **Público**
 - Home: header con logo, carrusel de banners, chips de categorías, buscador, grilla de productos (imagen, nombre, "desde $X" si las variantes difieren de precio, badge Agotado).
-- Producto (`/p/:slug`): galería, selector de variantes **por ejes** (chips de Color, chips de Peso; combinaciones agotadas/inexistentes deshabilitadas), ficha técnica, agregar al carrito.
+- Producto (`/p/:slug`): galería, selector de variantes **por ejes** (chips de Color, chips de Peso; combinaciones agotadas/inexistentes deshabilitadas), adicionales (checkboxes nativos con estilo de chip bajo el rótulo `addonsLabel`; el precio mostrado los suma), ficha técnica, agregar al carrito.
+- Segunda moneda: debajo de cada precio, más chica; en el carrito y el comprobante se convierte una vez sobre el total. Apagada, el DOM es el de la v1.0.
 - Carrito: drawer; checkout con nombre/teléfono (u oculto si `requireCustomerData = false`); botón "Enviar pedido por WhatsApp".
 - Mobile-first: el 90 % del tráfico llega desde un link de WhatsApp en el teléfono.
 
 **Admin**
-- Dashboard (stats), Productos (tabla + editor con variantes, imágenes con drag para ordenar, ficha técnica), Categorías, Banners, Pedidos (lista + detalle + confirmar/cancelar), Stock (ajuste + movimientos), Configuración (identidad, tema con preview, WhatsApp, moneda, pedidos), Usuarios.
+- Dashboard (stats; aviso si la tasa de la segunda moneda tiene más de 3 días), Productos (tabla + editor con variantes, imágenes con drag para ordenar, ficha técnica, adicionales asignados), Categorías, Adicionales, Banners, Pedidos (lista + detalle + confirmar/cancelar), Stock (ajuste + movimientos), Configuración (identidad, tema con preview, WhatsApp, moneda, pedidos), Usuarios.
 - Toasts: **sonner** únicamente (`<Toaster />` montado una vez en el root).
 - Errores de confirmación de pedido (sin stock) se muestran **en pantalla**, no solo en toast.
 
@@ -285,6 +306,13 @@ Cada test **ejecuta el ataque** contra el controller/pipe real. Lista en `.githo
 | 13 | Login: 6º intento fallido | 429 |
 | 14 | Rate limit de pedidos usa `cf-connecting-ip`, no la IP del socket | Dos IPs reales distintas detrás del mismo proxy no comparten cupo |
 | 15 | Nombre de producto con `<script>` en `/api/og/render` | Sale escapado |
+| 16 | Pedido con un adicional inexistente o inactivo | 400 (mismo mensaje que #17) |
+| 17 | Adicional activo pero no asignado a ese producto | 400 |
+| 18 | El mismo adicional repetido en una línea | 400 |
+| 19 | Misma variante + mismo conjunto de adicionales en dos líneas | 400 |
+| 20 | Partir la cantidad de una variante en líneas con distintos adicionales | Topes y stock por la suma: 400 |
+| 21 | Precio del adicional en el body | 400; el precio guardado es el del servidor |
+| 22 | `addonIds` con forma inválida (no array, > 10, no string) | 400 |
 
 Hooks versionados (`.githooks/`): pre-commit = guard de `.env`/secretos; pre-push = suite de seguridad.
 `.env` nunca versionado; `.env.example` sí.
@@ -311,7 +339,7 @@ Hooks versionados (`.githooks/`): pre-commit = guard de `.env`/secretos; pre-pus
 ## 15. Fuera de alcance (explícito)
 
 Pagos online · cuentas/login de visitante · envíos y direcciones · cupones/descuentos ·
-multi-moneda · multi-idioma · subcategorías · roles/permisos · analítica de visitas ·
+cobro en varias monedas (la segunda moneda de v1.1 es solo de presentación; el pedido se cobra en la principal) · multi-idioma · subcategorías · roles/permisos · analítica de visitas ·
 multi-tenant · notificaciones por email · importación masiva CSV (candidata a v2).
 
 ## 16. Testing

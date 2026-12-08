@@ -54,6 +54,12 @@ export async function applyPreset(prisma: PrismaClient, preset: Preset, options:
     categoryIds.set(name, category.id);
   }
 
+  const addonIds = new Map<string, string>();
+  for (const [index, addon] of (preset.addons ?? []).entries()) {
+    const created = await prisma.addon.create({ data: { name: addon.name, price: addon.price, sortOrder: index } });
+    addonIds.set(addon.name, created.id);
+  }
+
   if (!options.storage) log('Sin almacenamiento de imágenes (R2): los productos quedan con el placeholder.');
 
   for (const [index, product] of preset.products.entries()) {
@@ -71,6 +77,9 @@ export async function applyPreset(prisma: PrismaClient, preset: Preset, options:
         optionNames: product.optionNames,
         attributes: product.attributes,
         images: image ? { create: image } : undefined,
+        addons: product.addons?.length
+          ? { create: product.addons.map((name) => ({ addonId: addonIds.get(name)! })) }
+          : undefined,
         variants: {
           create: product.variants.map((variant) => ({
             optionValues: variant.values,

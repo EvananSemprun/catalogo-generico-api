@@ -27,6 +27,13 @@ async function main(): Promise<void> {
       `TRUNCATE TABLE ${tables.map(({ tablename }) => `"public"."${tablename}"`).join(', ')} RESTART IDENTITY CASCADE`,
     );
     await applyPreset(prisma, filamentos);
+    // Un adicional para el flujo de compra con adicionales. Va acá y no en el preset: "filamentos"
+    // prueba que la función apagada no deja rastro. (Por API no se puede: sin R2 los productos de
+    // demo quedan publicados sin imagen y la API rechaza editarlos.)
+    const kit = await prisma.product.findFirstOrThrow({ where: { name: { startsWith: 'Kit de muestras' } } });
+    await prisma.addon.create({
+      data: { name: 'Empaque de regalo', price: '5000', products: { create: { productId: kit.id } } },
+    });
     // Contraseña aleatoria que nadie usa: la sesión se firma directamente.
     const admin = await prisma.adminUser.create({
       data: { email: 'e2e@test.local', name: 'E2E', passwordHash: await argon2.hash(randomBytes(24).toString('hex')) },

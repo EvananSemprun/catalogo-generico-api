@@ -20,7 +20,7 @@ Cada cliente tiene **sus** repos, clonados de la plantilla. Clonar desde un **ta
 `main`, para saber exactamente qué versión tiene cada cliente.
 
 ```bash
-git clone --branch v1.0.0 <repo-plantilla-api> cliente-api
+git clone --branch v1.1.0 <repo-plantilla-api> cliente-api
 cd cliente-api
 git remote rename origin upstream          # la plantilla queda como "upstream"
 git remote add origin <repo-privado-del-cliente-api>
@@ -73,8 +73,13 @@ Entrar a `https://<dominio>/admin` con el usuario del seed:
    el botón "Escribirle" de cada pedido abre un número equivocado), Instagram, dirección.
 4. **Pedidos y moneda**: pedir o no datos del cliente, mensaje de WhatsApp, moneda, formato de
    números, zona horaria, límites por pedido, umbral de stock bajo.
+   - **Segunda moneda** (opcional): si los clientes piensan en otra moneda (ej. USD en una tienda
+     que cobra en Bs), cargar nombre y tasa. Es solo de presentación: se cobra en la principal. La
+     tasa la actualiza el dueño a mano; el Inicio del panel avisa si tiene más de 3 días.
+   - **Rótulo de los adicionales** ("Filtros", "Extras"...), si la tienda los va a usar.
 5. **Usuarios**: crear el usuario del cliente y **cambiar/desactivar** el del seed.
-6. **Categorías** → **Productos** (con variantes e imágenes) → **Banners** (opcional).
+6. **Categorías** → **Adicionales** (opcional: opciones con precio que se suman al producto) →
+   **Productos** (con variantes, imágenes y sus adicionales) → **Banners** (opcional).
 
 ## 6. Prueba de fuego (5 min)
 

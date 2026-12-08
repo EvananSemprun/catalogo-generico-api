@@ -15,8 +15,12 @@ export interface Preset {
     timezone: string;
     whatsappNumber: string;
     phoneCountryCode: string;
+    /** Cómo se llaman los adicionales en esta tienda (si no, el default de la BD). */
+    addonsLabel?: string;
   };
   categories: string[];
+  /** Adicionales con precio de la demo, en orden. Sin ellos la función queda apagada. */
+  addons?: { name: string; price: string }[];
   products: PresetProduct[];
 }
 
@@ -29,6 +33,8 @@ export interface PresetProduct {
   optionNames: string[];
   attributes: { label: string; value: string }[];
   variants: { values: string[]; stock: number; price?: string }[];
+  /** Nombres de `Preset.addons` que se ofrecen con este producto. */
+  addons?: string[];
   /** Color del placeholder de la imagen de demo. */
   swatch: string;
 }

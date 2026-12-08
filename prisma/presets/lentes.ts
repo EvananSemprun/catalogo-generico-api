@@ -52,6 +52,7 @@ const products: PresetProduct[] = [
     attributes: frame('Titanio', 'Rectangular', 'No aplica', '17 mm'),
     variants: byColor(['Gris', 'Azul noche', 'Negro'], () => 4),
     swatch: '#334155',
+    addons: ['Antirreflejo', 'Filtro luz azul', 'Fotocromático', 'Endurecido'],
   },
   {
     name: 'Marco Oftálmico Acetato',
@@ -62,6 +63,7 @@ const products: PresetProduct[] = [
     attributes: frame('Acetato', 'Cuadrado', 'No aplica', '18 mm'),
     variants: byColor(['Carey', 'Transparente', 'Negro'], (c) => (c === 'Transparente' ? 1 : 7)),
     swatch: '#9a3412',
+    addons: ['Antirreflejo', 'Filtro luz azul', 'Endurecido'],
   },
   {
     name: 'Deportivo Envolvente',
@@ -111,7 +113,15 @@ export const lentes: Preset = {
     timezone: 'America/Bogota',
     whatsappNumber: '+573001234567',
     phoneCountryCode: '57',
+    addonsLabel: 'Filtros',
   },
   categories: ['De sol', 'Oftálmicos', 'Deportivos', 'Accesorios'],
+  // Datos de demo: con otro rubro serían "Extras", "Personalización"... (la plantilla no sabe de lentes).
+  addons: [
+    { name: 'Antirreflejo', price: '45000' },
+    { name: 'Filtro luz azul', price: '60000' },
+    { name: 'Fotocromático', price: '120000' },
+    { name: 'Endurecido', price: '25000' },
+  ],
   products,
 };
