@@ -45,6 +45,8 @@ export class AdminProduct {
   attributes: ProductAttribute[];
   images: AdminProductImage[];
   variants: AdminVariant[];
+  /** Adicionales asignados, en el orden de /admin/addons. */
+  addonIds: string[];
   createdAt: Date;
   updatedAt: Date;
 }

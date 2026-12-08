@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -22,6 +23,7 @@ import { IsOptionalNotNull } from '../../common/validation/validators.js';
 import { MAX_OPTION_NAMES, MAX_VARIANTS } from '../variants/validate-variants.js';
 
 const MAX_ATTRIBUTES = 20;
+export const MAX_ADDONS_PER_PRODUCT = 20;
 
 /** Un par de la ficha técnica: "Material: PLA". */
 export class AttributeDto {
@@ -108,6 +110,16 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => VariantInputDto)
   variants: VariantInputDto[];
+
+  /** Adicionales asignados (ids de /admin/addons). En un update, omitirlo no toca la asignación. */
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptionalNotNull()
+  @IsArray()
+  @ArrayMaxSize(MAX_ADDONS_PER_PRODUCT)
+  @ArrayUnique({ message: 'Hay adicionales repetidos' })
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  addonIds?: string[];
 }
 
 /** Update parcial. Cambiar `optionNames` exige mandar `variants` en el mismo request. */
@@ -161,4 +173,14 @@ export class UpdateProductDto {
   @ValidateNested({ each: true })
   @Type(() => VariantInputDto)
   variants?: VariantInputDto[];
+
+  /** Adicionales asignados (ids de /admin/addons). En un update, omitirlo no toca la asignación. */
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptionalNotNull()
+  @IsArray()
+  @ArrayMaxSize(MAX_ADDONS_PER_PRODUCT)
+  @ArrayUnique({ message: 'Hay adicionales repetidos' })
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  addonIds?: string[];
 }

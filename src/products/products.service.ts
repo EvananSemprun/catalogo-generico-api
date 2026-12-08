@@ -82,6 +82,7 @@ export class ProductsService {
   async create(dto: CreateProductDto, adminUserId: string): Promise<AdminProduct> {
     this.assertValidVariants(dto.optionNames, dto.variants);
     await this.assertCategoryExists(dto.categoryId);
+    if (dto.addonIds) await this.assertAddonsExist(dto.addonIds);
     const plan = this.plan([], dto.variants);
     const slug = await uniqueSlug(dto.name, (candidate) => this.isSlugTaken(candidate));
 
@@ -100,6 +101,7 @@ export class ProductsService {
         },
       });
       await this.applyVariantPlan(tx, product.id, plan, adminUserId);
+      if (dto.addonIds) await this.replaceAddons(tx, product.id, dto.addonIds);
       await this.assertPublishableIfActive(tx, product.id);
       return product.id;
     });
@@ -125,6 +127,7 @@ export class ProductsService {
       plan = this.plan(current.variants, dto.variants);
     }
     if (dto.categoryId) await this.assertCategoryExists(dto.categoryId);
+    if (dto.addonIds) await this.assertAddonsExist(dto.addonIds);
     if (dto.slug && (await this.isSlugTaken(dto.slug, id))) {
       throw new ConflictException('Ya existe un producto con ese slug');
     }
@@ -145,6 +148,7 @@ export class ProductsService {
         },
       });
       if (plan) await this.applyVariantPlan(tx, id, plan, adminUserId);
+      if (dto.addonIds) await this.replaceAddons(tx, id, dto.addonIds);
       await this.assertPublishableIfActive(tx, id);
     });
     return this.get(id);
@@ -174,6 +178,20 @@ export class ProductsService {
   }
 
   // --- internos -------------------------------------------------------------------------
+
+  /** Activos o no: el dueño puede asignar uno pausado. El público solo ve los activos. */
+  private async assertAddonsExist(ids: string[]): Promise<void> {
+    const found = await this.prisma.addon.count({ where: { id: { in: ids } } });
+    if (found !== ids.length) throw new BadRequestException('Uno de los adicionales no existe');
+  }
+
+  /** La asignación se reemplaza entera: [] la vacía. */
+  private async replaceAddons(tx: Prisma.TransactionClient, productId: string, ids: string[]): Promise<void> {
+    await tx.productAddon.deleteMany({ where: { productId } });
+    if (ids.length > 0) {
+      await tx.productAddon.createMany({ data: ids.map((addonId) => ({ productId, addonId })) });
+    }
+  }
 
   private assertValidVariants(optionNames: string[], variants: VariantInput[]): void {
     const errors = validateVariants(optionNames, variants);

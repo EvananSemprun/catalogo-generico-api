@@ -6,6 +6,7 @@ export const ADMIN_PRODUCT_INCLUDE = {
   category: true,
   images: { orderBy: { sortOrder: 'asc' } },
   variants: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  addons: { orderBy: [{ addon: { sortOrder: 'asc' } }, { addonId: 'asc' }], select: { addonId: true } },
 } satisfies Prisma.ProductInclude;
 
 type ProductWithRelations = Prisma.ProductGetPayload<{ include: typeof ADMIN_PRODUCT_INCLUDE }>;
@@ -47,6 +48,7 @@ export function toAdminProduct(product: ProductWithRelations): AdminProduct {
       stock: variant.stock,
       active: variant.active,
     })),
+    addonIds: product.addons.map((assignment) => assignment.addonId),
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };

@@ -20,6 +20,12 @@ export const PUBLIC_DETAIL_INCLUDE = {
   // Desempate por id: variantes creadas en el mismo milisegundo empatan en createdAt y sin
   // esto el orden (y los chips del selector) cambiaría entre recargas.
   variants: { where: { active: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  // Solo los activos; mismo orden que en el admin (sortOrder + desempate por id).
+  addons: {
+    where: { addon: { active: true } },
+    orderBy: [{ addon: { sortOrder: 'asc' } }, { addonId: 'asc' }],
+    select: { addon: { select: { id: true, name: true, price: true } } },
+  },
 } satisfies Prisma.ProductInclude;
 
 type ListProduct = Prisma.ProductGetPayload<{ include: typeof PUBLIC_LIST_INCLUDE }>;
@@ -78,6 +84,11 @@ export function toPublicDetail(product: DetailProduct): PublicProductDetail {
       alt: image.alt,
     })),
     variants,
+    addons: product.addons.map(({ addon }) => ({
+      id: addon.id,
+      name: addon.name,
+      price: money(addon.price),
+    })),
     priceFrom: money(min),
     hasPriceRange: hasRange,
     available: variants.some((variant) => variant.available),

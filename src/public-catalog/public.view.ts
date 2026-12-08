@@ -53,9 +53,18 @@ export class PublicProductDetail {
   attributes: ProductAttribute[];
   images: PublicProductImage[];
   variants: PublicVariant[];
+  /** Adicionales activos asignados, en orden. El precio se suma al de la variante. */
+  addons: PublicAddon[];
   priceFrom: string;
   hasPriceRange: boolean;
   available: boolean;
+}
+
+export class PublicAddon {
+  id: string;
+  name: string;
+  /** String con 2 decimales. */
+  price: string;
 }
 
 export class PublicCategory {

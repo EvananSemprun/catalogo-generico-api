@@ -245,4 +245,54 @@ describe('Catálogo público', () => {
     const res = await api().get('/api/public/products').expect(200);
     expect(res.headers['cache-control']).toBe('public, max-age=30');
   });
+
+  describe('adicionales en la ficha pública', () => {
+    const assign = async (productId: string, addons: { name: string; price: string; active?: boolean; sortOrder?: number }[]) => {
+      const created = [];
+      for (const data of addons) {
+        const addon = await prisma.addon.create({ data });
+        await prisma.productAddon.create({ data: { productId, addonId: addon.id } });
+        created.push(addon);
+      }
+      return created;
+    };
+
+    it('solo activos y asignados, por sortOrder, sin campos internos', async () => {
+      const category = await createCategory(app);
+      const product = await seedProduct({ name: 'Montura', categoryId: category.id });
+      await assign(product.id, [
+        { name: 'Filtro azul', price: '8.00', sortOrder: 2 },
+        { name: 'Antirreflejo', price: '5.50', sortOrder: 1 },
+        { name: 'Inactivo', price: '1.00', active: false, sortOrder: 0 },
+      ]);
+      await prisma.addon.create({ data: { name: 'No asignado', price: '2.00' } });
+
+      const res = await api().get('/api/public/products/montura').expect(200);
+      expect(res.body.addons).toEqual([
+        { id: expect.any(String), name: 'Antirreflejo', price: '5.50' },
+        { id: expect.any(String), name: 'Filtro azul', price: '8.00' },
+      ]);
+      const json = JSON.stringify(res.body.addons);
+      for (const key of ['active', 'sortOrder', 'createdAt', 'updatedAt']) {
+        expect(json).not.toContain(`"${key}"`);
+      }
+      assertNoForbiddenKeys(res.body);
+    });
+
+    it('producto sin adicionales → addons: []', async () => {
+      const category = await createCategory(app);
+      await seedProduct({ name: 'Simple', categoryId: category.id });
+      const res = await api().get('/api/public/products/simple').expect(200);
+      expect(res.body.addons).toEqual([]);
+    });
+
+    it('el listado NO incluye adicionales', async () => {
+      const category = await createCategory(app);
+      const product = await seedProduct({ name: 'Montura', categoryId: category.id });
+      await assign(product.id, [{ name: 'Antirreflejo', price: '5.50' }]);
+      const res = await api().get('/api/public/products').expect(200);
+      expect(JSON.stringify(res.body)).not.toContain('addons');
+      expect(JSON.stringify(res.body)).not.toContain('Antirreflejo');
+    });
+  });
 });

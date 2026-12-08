@@ -3356,6 +3356,13 @@
               "$ref": "#/components/schemas/AdminVariant"
             }
           },
+          "addonIds": {
+            "description": "Adicionales asignados, en el orden de /admin/addons.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -3379,6 +3386,7 @@
           "attributes",
           "images",
           "variants",
+          "addonIds",
           "createdAt",
           "updatedAt"
         ]
@@ -3498,6 +3506,15 @@
             "items": {
               "$ref": "#/components/schemas/VariantInputDto"
             }
+          },
+          "addonIds": {
+            "description": "Adicionales asignados (ids de /admin/addons). En un update, omitirlo no toca la asignación.",
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         },
         "required": [
@@ -3559,6 +3576,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VariantInputDto"
+            }
+          },
+          "addonIds": {
+            "description": "Adicionales asignados (ids de /admin/addons). En un update, omitirlo no toca la asignación.",
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
             }
           }
         }
@@ -3776,6 +3802,26 @@
           "available"
         ]
       },
+      "PublicAddon": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "description": "String con 2 decimales."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price"
+        ]
+      },
       "PublicProductDetail": {
         "type": "object",
         "properties": {
@@ -3818,6 +3864,13 @@
               "$ref": "#/components/schemas/PublicVariant"
             }
           },
+          "addons": {
+            "description": "Adicionales activos asignados, en orden. El precio se suma al de la variante.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicAddon"
+            }
+          },
           "priceFrom": {
             "type": "string"
           },
@@ -3838,6 +3891,7 @@
           "attributes",
           "images",
           "variants",
+          "addons",
           "priceFrom",
           "hasPriceRange",
           "available"

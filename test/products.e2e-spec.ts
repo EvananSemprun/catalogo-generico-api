@@ -329,4 +329,48 @@ describe('Productos (admin)', () => {
       expect(await prisma.productVariant.count()).toBe(0);
     });
   });
+
+  describe('adicionales asignados (addonIds)', () => {
+    const addon = (name: string, price = '5.00', active = true) =>
+      prisma.addon.create({ data: { name, price, active } });
+
+    it('crear con addonIds los asigna; el admin los ve ordenados por sortOrder', async () => {
+      const a = await addon('A');
+      const b = await addon('B', '3.00', false); // inactivo: se puede asignar igual
+      await prisma.addon.update({ where: { id: a.id }, data: { sortOrder: 2 } });
+      const res = await create(simpleProduct({ addonIds: [a.id, b.id] })).expect(201);
+      expect(res.body.addonIds).toEqual([b.id, a.id]);
+    });
+
+    it('sin addonIds nace sin adicionales', async () => {
+      const res = await create(simpleProduct()).expect(201);
+      expect(res.body.addonIds).toEqual([]);
+    });
+
+    it('update: omitir no toca la asignación; [] la vacía; reemplaza el conjunto', async () => {
+      const a = await addon('A');
+      const b = await addon('B');
+      const { body } = await create(simpleProduct({ addonIds: [a.id] })).expect(201);
+      const kept = await update(body.id, { name: 'Otro nombre' }).expect(200);
+      expect(kept.body.addonIds).toEqual([a.id]);
+      const replaced = await update(body.id, { addonIds: [b.id] }).expect(200);
+      expect(replaced.body.addonIds).toEqual([b.id]);
+      const cleared = await update(body.id, { addonIds: [] }).expect(200);
+      expect(cleared.body.addonIds).toEqual([]);
+    });
+
+    it.each([
+      ['un id inexistente', (ids: string[]) => [ids[0], 'no-existe']],
+      ['ids repetidos', (ids: string[]) => [ids[0], ids[0]]],
+      ['no es array de strings', () => [1]],
+      ['null en update', () => null],
+      ['más de 20', () => Array.from({ length: 21 }, (_, i) => `id-${i}`)],
+    ])('rechaza %s → 400 y no toca nada', async (_caso, build) => {
+      const a = await addon('A');
+      const { body } = await create(simpleProduct({ addonIds: [a.id] })).expect(201);
+      await update(body.id, { addonIds: build([a.id]) }).expect(400);
+      expect(await prisma.productAddon.count({ where: { productId: body.id } })).toBe(1);
+      await create(simpleProduct({ name: 'Otro', addonIds: build([a.id]) ?? 'x' })).expect(400);
+    });
+  });
 });
