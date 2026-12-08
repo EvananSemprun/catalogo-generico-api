@@ -2,6 +2,11 @@
 export class CreatedOrder {
   code: string;
   total: string;
+  /**
+   * Total en la segunda moneda, YA formateado (ej: "Bs 912,50"), con la tasa guardada en el pedido.
+   * Solo viene si la función está encendida.
+   */
+  secondaryTotal?: string;
   /** Link wa.me con el pedido armado: el visitante lo abre con un toque. */
   whatsappUrl: string;
 }

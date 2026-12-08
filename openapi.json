@@ -4012,6 +4012,10 @@
           "total": {
             "type": "string"
           },
+          "secondaryTotal": {
+            "type": "string",
+            "description": "Total en la segunda moneda, YA formateado (ej: \"Bs 912,50\"), con la tasa guardada en el pedido.\nSolo viene si la función está encendida."
+          },
           "whatsappUrl": {
             "type": "string",
             "description": "Link wa.me con el pedido armado: el visitante lo abre con un toque."

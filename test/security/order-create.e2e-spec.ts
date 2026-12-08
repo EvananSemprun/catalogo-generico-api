@@ -108,8 +108,14 @@ describe('POST /api/public/orders', () => {
       expect(saved.secondaryTotal?.toFixed(2)).toBe('2920.00'); // 80 × 36,5
     });
 
-    it('la respuesta pública no cambia de forma: solo code, total y whatsappUrl', async () => {
+    it('la respuesta trae el total convertido GUARDADO, ya formateado (el comprobante no recalcula con una tasa vieja)', async () => {
       await settings.update(SECONDARY);
+      const res = await order([{ variantId: ids.rojo, quantity: 1 }]).expect(201);
+      expect(Object.keys(res.body).sort()).toEqual(['code', 'secondaryTotal', 'total', 'whatsappUrl']);
+      expect(res.body.secondaryTotal).toBe('Bs 912,50'); // 25 × 36,5: lo mismo que dice el WhatsApp
+    });
+
+    it('con la función apagada la respuesta es la de la v1.0.0: solo code, total y whatsappUrl', async () => {
       const res = await order([{ variantId: ids.rojo, quantity: 1 }]).expect(201);
       expect(Object.keys(res.body).sort()).toEqual(['code', 'total', 'whatsappUrl']);
     });

@@ -208,7 +208,8 @@ CRUD de `categories`, `products` (con variantes anidadas y `addonIds`), `banners
      tasa y el total convertido (`Prisma.Decimal`, half-up, **un solo redondeo** sobre el total).
    - Crea `Order` en `PENDING`. **No toca stock.**
    - Arma el mensaje de WhatsApp desde `whatsappMessageTemplate` (código, ítems, total) y
-     devuelve `{ code, whatsappUrl }` (`https://wa.me/<numero>?text=...`).
+     devuelve `{ code, total, whatsappUrl }` (`https://wa.me/<numero>?text=...`) y, con la segunda
+     moneda encendida, `secondaryTotal` ya formateado (el mismo texto del mensaje).
 4. **Front** vacía el carrito, muestra el código y abre `whatsappUrl`.
 5. **Admin confirma:** una transacción que por cada ítem ejecuta
    `UPDATE ProductVariant SET stock = stock - :qty WHERE id = :id AND stock >= :qty`.

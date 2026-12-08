@@ -161,22 +161,26 @@ export class OrdersService {
     });
 
     const money = (amount: Prisma.Decimal) => formatMoney(amount.toFixed(2), settings);
+    // El MISMO texto va al comprobante y al WhatsApp: sale de la tasa guardada en el pedido.
+    const secondaryTotal = secondary
+      ? formatSecondaryMoney(secondary.total, {
+          name: secondary.name,
+          decimals: settings.secondaryCurrencyDecimals,
+          locale: settings.locale,
+        })
+      : undefined;
     return {
       code: order.code,
       total: total.toFixed(2),
+      // Apagada, la respuesta es la de la v1.0.0 (sin la clave).
+      ...(secondaryTotal ? { secondaryTotal } : {}),
       whatsappUrl: buildWhatsappUrl({
         whatsappNumber: settings.whatsappNumber,
         template: settings.whatsappMessageTemplate,
         code: order.code,
         customerName: dto.customerName,
         total: money(total),
-        secondaryTotal: secondary
-          ? formatSecondaryMoney(secondary.total, {
-              name: secondary.name,
-              decimals: settings.secondaryCurrencyDecimals,
-              locale: settings.locale,
-            })
-          : undefined,
+        secondaryTotal,
         items: lines.map((line) => ({
           quantity: line.quantity,
           productName: line.productName,
