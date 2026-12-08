@@ -2,6 +2,8 @@ export interface WhatsappItem {
   quantity: number;
   productName: string;
   variantLabel: string;
+  /** Adicionales de la línea, ya en orden. Sin adicionales la línea es idéntica a la v1.0.0. */
+  addonNames?: string[];
   lineTotal: string;
 }
 
@@ -20,7 +22,8 @@ const SIMPLE_VARIANT_LABEL = 'Único';
 
 const itemLine = (item: WhatsappItem): string => {
   const variant = item.variantLabel === SIMPLE_VARIANT_LABEL ? '' : ` (${item.variantLabel})`;
-  return `• ${item.quantity} × ${item.productName}${variant} — ${item.lineTotal}`;
+  const addons = item.addonNames?.length ? ` + ${item.addonNames.join(', ')}` : '';
+  return `• ${item.quantity} × ${item.productName}${variant}${addons} — ${item.lineTotal}`;
 };
 
 /**

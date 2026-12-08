@@ -128,4 +128,30 @@ describe('Pedidos (lectura del admin)', () => {
     await prisma.order.update({ where: { id: b }, data: { status: 'CONFIRMED' } });
     expect((await get('/pending-count').expect(200)).body).toEqual({ count: 1 });
   });
+
+  it('detalle: cada línea trae sus adicionales (copia de nombre y precio)', async () => {
+    const variant = await seedVariant(app, 10);
+    const order = await seedOrder(app, [[variant, 1], [variant, 2]]);
+    const [conAdicionales, sinAdicionales] = await prisma.orderItem.findMany({ where: { orderId: order }, orderBy: { id: 'asc' } });
+    await prisma.orderItemAddon.create({ data: { orderItemId: conAdicionales.id, name: 'Antirreflejo', price: '5.00' } });
+    await prisma.orderItemAddon.create({ data: { orderItemId: conAdicionales.id, name: 'Filtro azul', price: '2.50' } });
+
+    const res = await get(`/${order}`).expect(200);
+    const byId = new Map(res.body.items.map((item: { id: string }) => [item.id, item]));
+    expect(byId.get(conAdicionales.id)).toMatchObject({
+      addons: [
+        { name: 'Antirreflejo', price: '5.00' },
+        { name: 'Filtro azul', price: '2.50' },
+      ],
+    });
+    expect(byId.get(sinAdicionales.id)).toMatchObject({ addons: [] });
+  });
+
+  it('canFulfill suma las líneas de la misma variante (stock 4, líneas 3 + 2 → no alcanza)', async () => {
+    const variant = await seedVariant(app, 4);
+    const order = await seedOrder(app, [[variant, 3], [variant, 2]]);
+    const res = await get(`/${order}`).expect(200);
+    expect(res.body.canFulfill).toBe(false);
+    expect(res.body.items.every((item: { canFulfill: boolean }) => !item.canFulfill)).toBe(true);
+  });
 });

@@ -38,11 +38,22 @@ export class OrdersAdminService {
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
-        items: { orderBy: { id: 'asc' }, include: { variant: { select: { stock: true } } } },
+        items: {
+          orderBy: { id: 'asc' },
+          include: {
+            variant: { select: { stock: true } },
+            addons: { orderBy: { id: 'asc' }, select: { name: true, price: true } },
+          },
+        },
       },
     });
     if (!order) throw new NotFoundException('Pedido no encontrado');
 
+    // Varias líneas de la misma variante se confirman sumadas: alcanzar es alcanzar para todas.
+    const requested = new Map<string, number>();
+    for (const item of order.items) {
+      if (item.variantId) requested.set(item.variantId, (requested.get(item.variantId) ?? 0) + item.quantity);
+    }
     const items = order.items.map((item) => {
       const currentStock = item.variant?.stock ?? null;
       return {
@@ -53,8 +64,10 @@ export class OrdersAdminService {
         unitPrice: money(item.unitPrice),
         quantity: item.quantity,
         lineTotal: money(item.lineTotal),
+        addons: item.addons.map((addon) => ({ name: addon.name, price: money(addon.price) })),
         currentStock,
-        canFulfill: currentStock !== null && currentStock >= item.quantity,
+        canFulfill:
+          currentStock !== null && item.variantId !== null && currentStock >= requested.get(item.variantId)!,
       };
     });
     return {

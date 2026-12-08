@@ -27,6 +27,13 @@ export class AdminOrderPage {
   total: number;
 }
 
+/** Copia de un adicional al crear el pedido. */
+export class AdminOrderItemAddon {
+  name: string;
+  /** String con 2 decimales. Ya está sumado en el unitPrice de la línea. */
+  price: string;
+}
+
 export class AdminOrderItem {
   id: string;
   variantId: string | null;
@@ -35,8 +42,10 @@ export class AdminOrderItem {
   unitPrice: string;
   quantity: number;
   lineTotal: string;
+  addons: AdminOrderItemAddon[];
   /** Stock de HOY de la variante (null si ya no existe): para decidir antes de confirmar. */
   currentStock: number | null;
+  /** Considera TODAS las líneas de la misma variante (con distintos adicionales). */
   canFulfill: boolean;
 }
 

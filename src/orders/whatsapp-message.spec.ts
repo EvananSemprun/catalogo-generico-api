@@ -28,6 +28,19 @@ describe('buildWhatsappUrl', () => {
     expect(text).toContain('• 2 × PLA — $50,00');
   });
 
+  it('línea con adicionales: los nombra después de la variante', () => {
+    const item = { quantity: 1, productName: 'CH 1', variantLabel: 'Negro', addonNames: ['Antirreflejo', 'Filtro azul'], lineTotal: '$43,00' };
+    expect(textOf(buildWhatsappUrl({ ...base, items: [item] }))).toContain(
+      '• 1 × CH 1 (Negro) + Antirreflejo, Filtro azul — $43,00',
+    );
+  });
+
+  it('sin adicionales ([] u omitido) la URL es idéntica a la de la v1.0.0', () => {
+    const v1 = buildWhatsappUrl(base);
+    expect(buildWhatsappUrl({ ...base, items: [{ ...base.items[0], addonNames: [] }] })).toBe(v1);
+    expect(textOf(v1)).toBe('Pedido A7K-2M9 de Ana:\n• 2 × PLA (Rojo / 1 kg) — $50,00\nTotal: $50,00');
+  });
+
   it('pedido anónimo: {nombre} queda como "cliente"', () => {
     expect(textOf(buildWhatsappUrl({ ...base, customerName: undefined }))).toContain('de cliente');
   });

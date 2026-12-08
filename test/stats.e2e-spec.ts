@@ -2,7 +2,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
+import { OrderFulfillmentService } from '../src/orders/order-fulfillment.service.js';
 import { createAdminSession } from './utils/admin-session.js';
+import { seedOrderCatalog } from './utils/catalog-fixture.js';
 import { resetDb } from './utils/reset-db.js';
 import { createTestApp } from './utils/test-app.js';
 
@@ -187,5 +189,28 @@ describe('Estadísticas (admin)', () => {
     ['limit fuera de rango', `${RANGE}&limit=1000`],
   ])('rechaza %s → 400', async (_label, query) => {
     await get(`top-products?${query}`).expect(400);
+  });
+
+  it('los ingresos incluyen el precio de los adicionales (agrupan por lineTotal)', async () => {
+    const { adminId } = await createAdminSession(app);
+    await app.get(SettingsService).update({ whatsappNumber: '+573009998877' });
+    const ids = await seedOrderCatalog(app);
+    const { productId } = await prisma.productVariant.findUniqueOrThrow({ where: { id: ids.rojo } });
+    const addon = await prisma.addon.create({ data: { name: 'Antirreflejo', price: '5.00' } });
+    await prisma.productAddon.create({ data: { productId, addonId: addon.id } });
+
+    const res = await request(app.getHttpServer())
+      .post('/api/public/orders')
+      .set('cf-connecting-ip', '198.51.102.1')
+      .send({ items: [{ variantId: ids.rojo, quantity: 2, addonIds: [addon.id] }], customerName: 'Ana', customerPhone: '+573001234567' })
+      .expect(201);
+    const order = await prisma.order.findUniqueOrThrow({ where: { code: res.body.code } });
+    await app.get(OrderFulfillmentService).confirm(order.id, adminId);
+
+    const range = `from=${new Date(Date.now() - 86_400_000).toISOString()}&to=${new Date(Date.now() + 86_400_000).toISOString()}`;
+    const summary = await get(`summary?${range}`).expect(200);
+    expect(summary.body.current.revenue).toBe('60.00'); // (25 + 5) × 2
+    const top = await get(`top-products?${range}`).expect(200);
+    expect(top.body[0]).toMatchObject({ productName: 'PLA', units: 2, revenue: '60.00' });
   });
 });

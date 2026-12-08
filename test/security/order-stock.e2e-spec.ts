@@ -257,4 +257,35 @@ describe('Confirmar y cancelar pedidos (stock)', () => {
       .expect(201);
     expect(await stockOf(app, variant)).toBe(7);
   });
+
+  describe('varias líneas de la misma variante (pedidos con adicionales)', () => {
+    it('stock 5, líneas 3 + 2: confirma, stock 0, UN movimiento por variante', async () => {
+      const variant = await seedVariant(app, 5);
+      const order = await seedOrder(app, [[variant, 3], [variant, 2]]);
+      await orders.confirm(order, adminId);
+      expect(await stockOf(app, variant)).toBe(0);
+      const movements = await prisma.stockMovement.findMany({ where: { orderId: order } });
+      expect(movements.map((m) => [m.variantId, m.delta])).toEqual([[variant, -5]]);
+    });
+
+    it('stock 4, líneas 3 + 2: no confirma y el stock queda intacto', async () => {
+      const variant = await seedVariant(app, 4);
+      const order = await seedOrder(app, [[variant, 3], [variant, 2]]);
+      await expect(orders.confirm(order, adminId)).rejects.toThrow(/Sin stock suficiente/);
+      expect(await stockOf(app, variant)).toBe(4);
+      expect(await statusOf(order)).toBe('PENDING');
+      expect(await prisma.stockMovement.count()).toBe(0);
+    });
+
+    it('cancelar el confirmado devuelve 5 una sola vez, también en paralelo', async () => {
+      const variant = await seedVariant(app, 5);
+      const order = await seedOrder(app, [[variant, 3], [variant, 2]]);
+      await orders.confirm(order, adminId);
+      const results = await Promise.allSettled([orders.cancel(order, adminId), orders.cancel(order, adminId)]);
+      expect(fulfilled(results)).toBe(1);
+      expect(await stockOf(app, variant)).toBe(5);
+      const back = await prisma.stockMovement.findMany({ where: { orderId: order, reason: 'ORDER_REVERTED' } });
+      expect(back.map((m) => m.delta)).toEqual([5]);
+    });
+  });
 });

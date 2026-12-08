@@ -9,3 +9,4 @@ test/security/order-create.e2e-spec.ts
 test/security/order-stock.e2e-spec.ts
 test/security/admin-users.e2e-spec.ts
 test/security/og-render.e2e-spec.ts
+test/security/order-addons.e2e-spec.ts

@@ -15,6 +15,9 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { IsOptionalNotNull } from '../../common/validation/validators.js';
+
+export const MAX_ADDONS_PER_LINE = 10;
 
 export class CreateOrderItemDto {
   @ApiProperty() @IsString() @MaxLength(40)
@@ -23,6 +26,19 @@ export class CreateOrderItemDto {
   // Tope duro de defensa. El tope real del negocio (maxQtyPerItem) se valida en el servicio.
   @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) @Max(1000)
   quantity: number;
+
+  /**
+   * Adicionales elegidos para esta línea. Solo ids: el precio lo pone el servidor. Que existan,
+   * estén activos y asignados al producto se valida en el servicio.
+   */
+  @ApiPropertyOptional({ type: [String], maxItems: MAX_ADDONS_PER_LINE })
+  @IsOptionalNotNull()
+  @IsArray()
+  @ArrayMaxSize(MAX_ADDONS_PER_LINE)
+  @ArrayUnique({ message: 'Hay adicionales repetidos en un producto' })
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  addonIds?: string[];
 }
 
 /**
@@ -35,10 +51,6 @@ export class CreateOrderDto {
   @IsArray()
   @ArrayMinSize(1, { message: 'El pedido está vacío' })
   @ArrayMaxSize(100)
-  // La misma variante en dos líneas permitiría saltarse el tope de unidades por producto.
-  @ArrayUnique((item: CreateOrderItemDto) => item?.variantId, {
-    message: 'Hay productos repetidos en el pedido',
-  })
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];

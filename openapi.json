@@ -3958,6 +3958,16 @@
             "type": "number",
             "minimum": 1,
             "maximum": 1000
+          },
+          "addonIds": {
+            "description": "Adicionales elegidos para esta línea. Solo ids: el precio lo pone el servidor. Que existan,\nestén activos y asignados al producto se valida en el servicio.",
+            "uniqueItems": true,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         },
         "required": [
@@ -3969,7 +3979,6 @@
         "type": "object",
         "properties": {
           "items": {
-            "uniqueItems": true,
             "minItems": 1,
             "maxItems": 100,
             "type": "array",
@@ -4102,6 +4111,22 @@
           "count"
         ]
       },
+      "AdminOrderItemAddon": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "description": "String con 2 decimales. Ya está sumado en el unitPrice de la línea."
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ]
+      },
       "AdminOrderItem": {
         "type": "object",
         "properties": {
@@ -4127,13 +4152,20 @@
           "lineTotal": {
             "type": "string"
           },
+          "addons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderItemAddon"
+            }
+          },
           "currentStock": {
             "type": "number",
             "nullable": true,
             "description": "Stock de HOY de la variante (null si ya no existe): para decidir antes de confirmar."
           },
           "canFulfill": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Considera TODAS las líneas de la misma variante (con distintos adicionales)."
           }
         },
         "required": [
@@ -4144,6 +4176,7 @@
           "unitPrice",
           "quantity",
           "lineTotal",
+          "addons",
           "currentStock",
           "canFulfill"
         ]

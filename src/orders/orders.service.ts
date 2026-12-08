@@ -23,6 +23,13 @@ import { buildWhatsappUrl } from './whatsapp-message.js';
 const MAX_CODE_ATTEMPTS = 5;
 const NOT_AVAILABLE =
   'Uno de los productos ya no está disponible. Actualiza el catálogo e intenta de nuevo.';
+/** El mismo mensaje para inexistente, inactivo o no asignado: no revela qué adicional existe. */
+const ADDON_NOT_AVAILABLE =
+  'Uno de los adicionales elegidos ya no está disponible. Actualiza el catálogo e intenta de nuevo.';
+
+/** Una línea es variante + CONJUNTO de adicionales: el orden en que llegan los ids no importa. */
+const lineKey = (variantId: string, addonIds: string[]): string =>
+  `${variantId}|${[...addonIds].sort().join(',')}`;
 
 @Injectable()
 export class OrdersService {
@@ -56,35 +63,61 @@ export class OrdersService {
     if (dto.customerPhone !== undefined && customerPhone === null) {
       throw new BadRequestException('El teléfono no es válido: revisa la cantidad de dígitos');
     }
+    // maxItemsPerOrder cuenta LÍNEAS (variante + conjunto de adicionales).
     if (dto.items.length > settings.maxItemsPerOrder) {
       throw new BadRequestException(
         `El pedido admite como máximo ${settings.maxItemsPerOrder} productos distintos`,
       );
     }
+    const items = dto.items.map((item) => ({ ...item, addonIds: item.addonIds ?? [] }));
+    // La misma línea repetida no tiene sentido y la misma variante con OTRO conjunto sí (dos
+    // monturas iguales, una con filtro y otra sin). Los topes se aplican abajo, por variante.
+    const keys = new Set(items.map((item) => lineKey(item.variantId, item.addonIds)));
+    if (keys.size !== items.length) {
+      throw new BadRequestException('Hay productos repetidos en el pedido');
+    }
 
     const variants = await this.prisma.productVariant.findMany({
-      where: { id: { in: dto.items.map((item) => item.variantId) } },
+      where: { id: { in: [...new Set(items.map((item) => item.variantId))] } },
       include: { product: { include: { category: true } } },
     });
     const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
+    for (const variant of variantsById.values()) {
+      const purchasable = variant.active && variant.product.active && variant.product.category.active;
+      if (!purchasable) throw new BadRequestException(NOT_AVAILABLE);
+    }
+    if (items.some((item) => !variantsById.has(item.variantId))) {
+      throw new BadRequestException(NOT_AVAILABLE);
+    }
 
-    const lines = dto.items.map((item) => {
-      const variant = variantsById.get(item.variantId);
-      const purchasable =
-        variant?.active && variant.product.active && variant.product.category.active;
-      if (!variant || !purchasable) throw new BadRequestException(NOT_AVAILABLE);
-      if (item.quantity > settings.maxQtyPerItem) {
+    // Topes por VARIANTE, sumando todas sus líneas: partir la cantidad en líneas con distintos
+    // adicionales no debe saltarse maxQtyPerItem ni el stock.
+    const quantityByVariant = new Map<string, number>();
+    for (const item of items) {
+      quantityByVariant.set(item.variantId, (quantityByVariant.get(item.variantId) ?? 0) + item.quantity);
+    }
+    for (const [variantId, quantity] of quantityByVariant) {
+      const variant = variantsById.get(variantId)!;
+      if (quantity > settings.maxQtyPerItem) {
         throw new BadRequestException(
           `Se pueden pedir como máximo ${settings.maxQtyPerItem} unidades por producto`,
         );
       }
-      if (item.quantity > variant.stock) {
-        throw new BadRequestException(
-          `No hay suficiente disponibilidad de ${variant.product.name}`,
-        );
+      if (quantity > variant.stock) {
+        throw new BadRequestException(`No hay suficiente disponibilidad de ${variant.product.name}`);
       }
+    }
+
+    const addonsFor = await this.loadAddons(items, variants.map((variant) => variant.productId));
+
+    const lines = items.map((item) => {
+      const variant = variantsById.get(item.variantId)!;
+      const addons = addonsFor(item.addonIds, variant.productId);
       // El precio SIEMPRE sale de la BD. Decimal, nunca float.
-      const unitPrice = variant.priceOverride ?? variant.product.basePrice;
+      const unitPrice = addons.reduce(
+        (sum, addon) => sum.add(addon.price),
+        variant.priceOverride ?? variant.product.basePrice,
+      );
       return {
         variantId: variant.id,
         productId: variant.productId,
@@ -94,6 +127,7 @@ export class OrdersService {
         unitPrice,
         quantity: item.quantity,
         lineTotal: unitPrice.mul(item.quantity),
+        addons,
       };
     });
     const total = lines.reduce((sum, line) => sum.add(line.lineTotal), new Prisma.Decimal(0));
@@ -117,7 +151,13 @@ export class OrdersService {
       secondaryRate: secondary?.rate ?? null,
       secondaryTotal: secondary?.total ?? null,
       clientIp,
-      items: { create: lines },
+      items: {
+        create: lines.map(({ addons, ...line }) => ({
+          ...line,
+          // Copia de nombre y precio: renombrar o cambiar el precio después no altera el pedido.
+          addons: { create: addons.map((addon) => ({ addonId: addon.id, name: addon.name, price: addon.price })) },
+        })),
+      },
     });
 
     const money = (amount: Prisma.Decimal) => formatMoney(amount.toFixed(2), settings);
@@ -141,10 +181,43 @@ export class OrdersService {
           quantity: line.quantity,
           productName: line.productName,
           variantLabel: line.variantLabel,
+          addonNames: line.addons.map((addon) => addon.name),
           lineTotal: money(line.lineTotal),
         })),
       }),
     };
+  }
+
+  /**
+   * Carga en UNA consulta los adicionales pedidos (activos) con su asignación a los productos del
+   * pedido, y devuelve una función que resuelve los de cada línea en el orden del admin
+   * (sortOrder, después id). Inexistente, inactivo o no asignado → el mismo 400.
+   */
+  private async loadAddons(items: { addonIds: string[] }[], productIds: string[]) {
+    const ids = [...new Set(items.flatMap((item) => item.addonIds))];
+    const found = ids.length
+      ? await this.prisma.addon.findMany({
+          where: { id: { in: ids }, active: true },
+          select: {
+            id: true,
+            name: true,
+            price: true,
+            sortOrder: true,
+            products: { where: { productId: { in: productIds } }, select: { productId: true } },
+          },
+        })
+      : [];
+    const byId = new Map(found.map((addon) => [addon.id, addon]));
+
+    return (addonIds: string[], productId: string) =>
+      addonIds
+        .map((id) => {
+          const addon = byId.get(id);
+          const assigned = addon?.products.some((link) => link.productId === productId);
+          if (!addon || !assigned) throw new BadRequestException(ADDON_NOT_AVAILABLE);
+          return addon;
+        })
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
   }
 
   /** El código es aleatorio: ante una colisión (P2002 sobre `code`) se genera otro. */
@@ -156,6 +229,7 @@ export class OrdersService {
         const known = error instanceof Prisma.PrismaClientKnownRequestError;
         // P2003: la variante se borró entre la validación y el insert (el admin borró el
         // producto en ese instante). Para el visitante es "ya no está disponible", no un 409.
+        // También un adicional borrado en ese instante.
         if (known && error.code === 'P2003') throw new BadRequestException(NOT_AVAILABLE);
         const collision = known && error.code === 'P2002';
         if (!collision || attempt >= MAX_CODE_ATTEMPTS) throw error;

@@ -5,12 +5,44 @@ import { PrismaService } from '../prisma/prisma.service.js';
 /** Una transacción de escritura NUNCA se reintenta (nada de withConnectionRetry acá). */
 const TX_OPTIONS = { maxWait: 5_000, timeout: 10_000 };
 
+interface VariantTotal {
+  variantId: string | null;
+  quantity: number;
+  productName: string;
+  variantLabel: string;
+}
+
+/**
+ * Con adicionales, un pedido puede traer varias líneas de la MISMA variante (con distintos
+ * adicionales). El stock se mueve por variante: se suman sus líneas y queda UN movimiento por
+ * variante. Orden estable por variantId (sin deadlocks entre pedidos con los mismos productos).
+ */
+async function totalsByVariant(tx: Prisma.TransactionClient, orderId: string): Promise<VariantTotal[]> {
+  const items = await tx.orderItem.findMany({ where: { orderId }, orderBy: [{ variantId: 'asc' }, { id: 'asc' }] });
+  const totals: VariantTotal[] = [];
+  for (const item of items) {
+    const last = totals.at(-1);
+    if (item.variantId && last?.variantId === item.variantId) {
+      last.quantity += item.quantity;
+    } else {
+      totals.push({
+        variantId: item.variantId,
+        quantity: item.quantity,
+        productName: item.productName,
+        variantLabel: item.variantLabel,
+      });
+    }
+  }
+  return totals;
+}
+
 /**
  * Confirmar y cancelar pedidos: lo único (junto con los ajustes manuales) que mueve stock.
  * Garantías, verificadas contra Postgres real en test/security/order-stock.e2e-spec.ts:
  * - Confirmar dos veces descuenta una sola vez. Cancelar dos veces devuelve una sola vez.
  * - Nunca se sobrevende: el descuento es condicional y atómico (stock >= cantidad).
  * - Todo o nada: si un ítem no alcanza, no se descuenta ninguno.
+ * - Varias líneas de la misma variante se descuentan sumadas: un movimiento por variante.
  */
 @Injectable()
 export class OrderFulfillmentService {
@@ -29,10 +61,9 @@ export class OrderFulfillmentService {
         throw new ConflictException('El pedido ya no está pendiente');
       }
 
-      // 2) Descontar en orden estable de variante: dos pedidos con los mismos productos en
+      // 2) Descontar por variante, en orden estable: dos pedidos con los mismos productos en
       //    distinto orden no pueden bloquearse mutuamente (deadlock).
-      const items = await tx.orderItem.findMany({ where: { orderId }, orderBy: { variantId: 'asc' } });
-      for (const item of items) {
+      for (const item of await totalsByVariant(tx, orderId)) {
         if (!item.variantId) {
           throw new ConflictException(
             `"${item.productName}" ya no existe en el catálogo; cancela el pedido`,
@@ -87,8 +118,7 @@ export class OrderFulfillmentService {
     orderId: string,
     adminUserId: string,
   ): Promise<void> {
-    const items = await tx.orderItem.findMany({ where: { orderId }, orderBy: { variantId: 'asc' } });
-    for (const item of items) {
+    for (const item of await totalsByVariant(tx, orderId)) {
       if (!item.variantId) continue; // la variante ya no existe: no hay adónde devolverlo
       await tx.productVariant.update({
         where: { id: item.variantId },
