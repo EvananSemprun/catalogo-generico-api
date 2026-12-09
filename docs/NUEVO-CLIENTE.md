@@ -24,8 +24,14 @@ git clone --branch v1.1.0 <repo-plantilla-api> cliente-api
 cd cliente-api
 git remote rename origin upstream          # la plantilla queda como "upstream"
 git remote add origin <repo-privado-del-cliente-api>
+git config core.hooksPath .githooks
+# Antes del push: el pre-push corre la suite de seguridad, que necesita dependencias y una base de
+# test. Copiar .env.example a .env con bases PROPIAS del cliente (p. ej. cliente_dev y
+# cliente_test, nunca las de la plantilla) y un JWT_SECRET nuevo.
+pnpm install                               # funciona aunque todavía no haya .env
+pnpm prisma:deploy                         # crea y migra la base de desarrollo
 git push -u origin HEAD:main
-# lo mismo para la web
+# lo mismo para la web (sin .env ni base: su pre-push no corre tests)
 ```
 
 Los repos del cliente van **privados**: llevan la configuración de despliegue y la estructura de
